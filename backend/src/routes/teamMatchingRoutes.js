@@ -199,6 +199,7 @@ function getReasonForUser(match, uid) {
    SARVAM JSON PARSER
 ========================================== */
 
+
 function parseJsonFromModel(content) {
   if (typeof content !== "string" || !content.trim()) {
     throw new Error("Sarvam returned an empty response.");
@@ -207,36 +208,49 @@ function parseJsonFromModel(content) {
   let text = content
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "");
+    .replace(/\s*```$/i, "")
+    .trim();
 
-  const firstBrace = text.indexOf("{");
-  const lastBrace = text.lastIndexOf("}");
+  // First: try parsing the complete response.
+  const candidates = [text];
 
-  if (firstBrace === -1 || lastBrace <= firstBrace) {
-    throw new Error("Sarvam did not return a JSON object.");
+  // Also try extracting JSON if Sarvam adds explanatory text.
+  const firstObject = text.indexOf("{");
+  const lastObject = text.lastIndexOf("}");
+
+  const firstArray = text.indexOf("[");
+  const lastArray = text.lastIndexOf("]");
+
+  if (firstObject !== -1 && lastObject > firstObject) {
+    candidates.push(text.slice(firstObject, lastObject + 1));
   }
 
-  text = text.slice(firstBrace, lastBrace + 1);
+  if (firstArray !== -1 && lastArray > firstArray) {
+    candidates.push(text.slice(firstArray, lastArray + 1));
+  }
 
-  try {
-    return JSON.parse(text);
-  } catch (firstError) {
-    const cleaned = text.replace(/,\s*([}\]])/g, "$1");
-
+  for (const candidate of candidates) {
     try {
-      return JSON.parse(cleaned);
+      return JSON.parse(candidate);
     } catch {
-      console.error(
-        "[LocalLens][Sarvam] Invalid JSON excerpt:",
-        text.slice(0, 1500)
-      );
-
-      throw new Error(
-        `Sarvam returned invalid JSON: ${firstError.message}`
-      );
+      try {
+        return JSON.parse(
+          candidate.replace(/,\s*([}\]])/g, "$1")
+        );
+      } catch {
+        // Try the next candidate.
+      }
     }
   }
+
+  console.error(
+    "[LocalLens][Sarvam] Invalid JSON excerpt:",
+    text.slice(0, 3000)
+  );
+
+  throw new Error("Sarvam returned invalid JSON.");
 }
+
 
 /* ==========================================
    SARVAM API REQUEST
@@ -382,31 +396,73 @@ If no match can be recovered, return {"matches":[]}. Never repeat the input obje
    EXTRACT MATCHES FROM SARVAM RESPONSE
 ========================================== */
 
-function extractMatches(parsed) {
-  if (!parsed || typeof parsed !== "object") {
+
+function extractMatches(parsed, depth = 0) {
+  if (!parsed || depth > 8) return null;
+
+  // Sarvam may return the matches array directly.
+  if (Array.isArray(parsed)) {
+    if (
+      parsed.length === 0 ||
+      parsed.some(
+        (item) =>
+          item &&
+          typeof item === "object" &&
+          !Array.isArray(item) &&
+          ("searchId" in item || "search_id" in item)
+      )
+    ) {
+      return parsed;
+    }
+
+    for (const item of parsed) {
+      const result = extractMatches(item, depth + 1);
+      if (Array.isArray(result)) return result;
+    }
+
     return null;
   }
 
-  // Standard response
-  if (Array.isArray(parsed.matches)) {
-    return parsed.matches;
-  }
+  if (typeof parsed !== "object") return null;
 
-  // Alternative nested response structures
-  if (Array.isArray(parsed.result?.matches)) {
-    return parsed.result.matches;
-  }
+  // Standard and common nested response structures.
+  const possibleKeys = [
+    "matches",
+    "result",
+    "data",
+    "output",
+    "response",
+    "content",
+    "text"
+  ];
 
-  if (Array.isArray(parsed.data?.matches)) {
-    return parsed.data.matches;
-  }
+  for (const key of possibleKeys) {
+    if (!(key in parsed)) continue;
 
-  if (Array.isArray(parsed.output?.matches)) {
-    return parsed.output.matches;
+    const value = parsed[key];
+
+    if (key === "matches" && Array.isArray(value)) {
+      return value;
+    }
+
+    // Sometimes the model puts JSON inside a string.
+    if (typeof value === "string") {
+      try {
+        const nested = parseJsonFromModel(value);
+        const result = extractMatches(nested, depth + 1);
+        if (Array.isArray(result)) return result;
+      } catch {
+        // Continue checking other fields.
+      }
+    }
+
+    const result = extractMatches(value, depth + 1);
+    if (Array.isArray(result)) return result;
   }
 
   return null;
 }
+
 
 /* ==========================================
    AI MATCHING ENGINE
@@ -554,9 +610,9 @@ function normalizeSarvamMatches(matches, candidateIds) {
     .filter((match) => {
       if (
         !match ||
-        typeof match.searchId !== "string" ||
-        !allowedIds.has(match.searchId) ||
-        seen.has(match.searchId)
+        typeof (match.searchId || match.search_id) !== "string" ||
+!allowedIds.has(match.searchId || match.search_id) ||
+        seen.has(match.searchId || match.search_id)
       ) return false;
 
       const score = Number(match.score);
@@ -565,7 +621,8 @@ function normalizeSarvamMatches(matches, candidateIds) {
         return false;
       }
 
-      seen.add(match.searchId);
+      match.searchId = match.searchId || match.search_id;
+seen.add(match.searchId);
       return true;
     })
     .map((match) => ({
