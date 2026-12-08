@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   collection,
@@ -21,11 +21,10 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { db } from "../../firebase";
+import { API_BASE_URL } from "../../api.js";
 import "./Exploreevents.css";
 
-const API_BASE = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000"
-).replace(/\/$/, "");
+const API_BASE = API_BASE_URL;
 
 const DEFAULT_REGION = {
   name: "Bengaluru, India",
@@ -436,7 +435,7 @@ function ExploreEventCard({ event }) {
         <h3>{event.title}</h3>
         <p className="pre-event-description">
           {description
-            ? `${description.slice(0, 150)}${description.length > 150 ? "…" : ""}`
+            ? `${description.slice(0, 150)}${description.length > 150 ? "â€¦" : ""}`
             : "Discover this event and visit its page for more information."}
         </p>
 
@@ -611,10 +610,10 @@ export default function Exploreevents() {
         <section className="pre-events-hero">
           <div className="pre-events-hero-copy">
             <span className="pre-events-eyebrow"><Sparkles size={15} /> DISCOVER YOUR CITY</span>
-            <h1>Explore what’s <span>happening.</span></h1>
+            <h1>Explore whatâ€™s <span>happening.</span></h1>
             <p>
               Discover hackathons, workshops, festivals, meetups and community
-              experiences happening around Bengaluru — all in one place.
+              experiences happening around Bengaluru â€” all in one place.
             </p>
             <div className="pre-events-hero-note"><MapPinned size={16} /> Exploring Bengaluru, India</div>
           </div>
@@ -648,7 +647,7 @@ export default function Exploreevents() {
         <section className="pre-events-listing">
           <div className="pre-events-listing-heading">
             <div>
-              <span className="pre-events-section-kicker">THE CITY’S EVENT BOARD</span>
+              <span className="pre-events-section-kicker">THE CITYâ€™S EVENT BOARD</span>
               <h2>Events around you</h2>
               <p>{loading ? "Finding events..." : `${visibleEvents.length} events found`}</p>
             </div>
@@ -674,13 +673,13 @@ export default function Exploreevents() {
           {loading ? (
             <div className="pre-events-state">
               <LoaderCircle size={34} className="pre-events-spin" />
-              <h3>Finding events around Bengaluru…</h3>
+              <h3>Finding events around Bengaluruâ€¦</h3>
               <p>Gathering public listings and approved LocalLens events.</p>
             </div>
           ) : error ? (
             <div className="pre-events-state is-error">
               <AlertCircle size={32} />
-              <h3>Couldn’t load events</h3>
+              <h3>Couldnâ€™t load events</h3>
               <p>{error}</p>
               <button type="button" onClick={() => loadEvents(searchTerm)}>Try again</button>
             </div>
@@ -706,7 +705,7 @@ export default function Exploreevents() {
         </section>
 
         <footer className="pre-events-footer">
-          <span>LocalLens · Your city, your experiences.</span>
+          <span>LocalLens Â· Your city, your experiences.</span>
           <Link to="/">Discover your local world <ArrowRight size={14} /></Link>
         </footer>
       </main>

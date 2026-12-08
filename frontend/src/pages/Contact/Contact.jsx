@@ -1,4 +1,4 @@
-
+﻿
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -15,8 +15,9 @@ import {
   Compass,
 } from "lucide-react";
 import "./Contact.css";
+import { API_BASE_URL } from "../../api.js";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
+const API_URL = API_BASE_URL;
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -175,7 +176,7 @@ const Contact = () => {
 
             <p className="contact-info-description">
               Whether you're looking to collaborate, share an event,
-              ask a question, or simply say hello — reach out to us.
+              ask a question, or simply say hello â€” reach out to us.
               We'd love to hear what you have in mind.
             </p>
 

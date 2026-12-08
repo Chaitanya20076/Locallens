@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { onAuthStateChanged, updateProfile } from "firebase/auth";
 import {
@@ -38,6 +38,7 @@ import {
 
 import DashboardNavbar from "./sections/Navbar/Navbar";
 import { auth, db } from "../../firebase";
+import { API_BASE_URL } from "../../api.js";
 import "./Profile.css";
 
 const INTEREST_OPTIONS = [
@@ -301,9 +302,7 @@ const verifyProfileField = async (field, rawValue) => {
   }));
 
   try {
-    const apiBase = (
-      import.meta.env.VITE_API_BASE_URL || "http://localhost:5000"
-    ).replace(/\/+$/, "");
+    const apiBase = API_BASE_URL;
 
     const response = await fetch(
       `${apiBase}/api/verification/profile`,
@@ -751,7 +750,7 @@ const verifyProfileField = async (field, rawValue) => {
               </label>
 
               <label className="lp-field">
-                <span>Email address <small>VERIFIED · LOCKED</small></span>
+                <span>Email address <small>VERIFIED Â· LOCKED</small></span>
                 <input value={profile.email || user.email || ""} disabled readOnly />
               </label>
 
@@ -1025,7 +1024,7 @@ const verifyProfileField = async (field, rawValue) => {
                 <div className="lp-upload-icon"><FileText size={21} /></div>
                 <div className="lp-upload-copy">
                   <strong>Resume / CV</strong>
-                  <p>{resumeFile?.name || profile.resumeName || "PDF document · Maximum 5 MB"}</p>
+                  <p>{resumeFile?.name || profile.resumeName || "PDF document Â· Maximum 5 MB"}</p>
                 </div>
 
                 {editing ? (
@@ -1052,7 +1051,7 @@ const verifyProfileField = async (field, rawValue) => {
                 <div className="lp-upload-icon"><GraduationCap size={21} /></div>
                 <div className="lp-upload-copy">
                   <strong>Profile photo</strong>
-                  <p>{photoFile?.name || (profile.photoURL ? "Photo added" : "JPG, PNG or WEBP · Maximum 5 MB")}</p>
+                  <p>{photoFile?.name || (profile.photoURL ? "Photo added" : "JPG, PNG or WEBP Â· Maximum 5 MB")}</p>
                 </div>
                 {editing ? (
                   <button type="button" className="lp-upload-button" onClick={() => photoInputRef.current?.click()}>
@@ -1083,7 +1082,7 @@ const verifyProfileField = async (field, rawValue) => {
 
         <footer className="lp-footer">
           <span>Made for curious minds.</span>
-          <span>LocalLens <i>•</i> Your identity, your journey.</span>
+          <span>LocalLens <i>â€¢</i> Your identity, your journey.</span>
         </footer>
       </main>
     </div>

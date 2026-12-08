@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import {
   signInWithEmailAndPassword,
   signInWithPopup,
   GoogleAuthProvider,
   sendPasswordResetEmail,
 } from "firebase/auth";
+import { API_BASE_URL } from "../api.js";
 import { auth } from "../firebase";
 import "./Login.css";
 
@@ -17,11 +18,11 @@ const PINS = [
   { x: 66, y: 24, d: 1.8 }, { x: 78, y: 66, d: 2.1 }, { x: 88, y: 38, d: 2.4 },
 ];
 const TICKETS = [
-  { k: "Festival", t: "Street Food Festival", m: "Sat · Cubbon Park" },
-  { k: "Hackathon", t: "Build for Bengaluru", m: "48 hrs · Indiranagar" },
-  { k: "Workshop", t: "Pottery Weekend", m: "Sun · Koramangala" },
-  { k: "Culture", t: "Classical Music Evening", m: "Fri · Malleswaram" },
-  { k: "Community", t: "Lake Clean-up Drive", m: "Sun · Ulsoor" },
+  { k: "Festival", t: "Street Food Festival", m: "Sat Â· Cubbon Park" },
+  { k: "Hackathon", t: "Build for Bengaluru", m: "48 hrs Â· Indiranagar" },
+  { k: "Workshop", t: "Pottery Weekend", m: "Sun Â· Koramangala" },
+  { k: "Culture", t: "Classical Music Evening", m: "Fri Â· Malleswaram" },
+  { k: "Community", t: "Lake Clean-up Drive", m: "Sun Â· Ulsoor" },
 ];
 const SKY = Array.from({ length: 24 }, (_, i) => 28 + ((i * 37) % 58));
 const LOGO = "LocalLens".split("");
@@ -78,7 +79,7 @@ function Intro({ onSkip }) {
           ))}
           <span className="you" />
         </div>
-        <h2 className="mid">Find what’s near you.</h2>
+        <h2 className="mid">Find whatâ€™s near you.</h2>
         <p className="cap">Location-based picks and interactive maps across Bengaluru.</p>
       </section>
 
@@ -134,7 +135,7 @@ function Intro({ onSkip }) {
         <h1 className="logo">
           {LOGO.map((c, i) => <span key={i} style={{ "--i": i }}>{c}</span>)}
         </h1>
-        <p className="tagline">Discover what’s happening around you.</p>
+        <p className="tagline">Discover whatâ€™s happening around you.</p>
         <p className="tagline2">Never miss the experiences your city has to offer.</p>
         <p className="hint"><i />Sign in to start exploring</p>
       </section>
@@ -142,7 +143,7 @@ function Intro({ onSkip }) {
       {SCENES.slice(1).map(([n, t]) => <span key={n} className="sweepline" style={{ "--t": t - 0.15 + "s" }} />)}
       <div className="chapters">
         {SCENES.map(([n, t], i) => (
-          <span key={n} style={{ "--t": t + "s" }}><i /><em>0{i + 1} · {n}</em></span>
+          <span key={n} style={{ "--t": t + "s" }}><i /><em>0{i + 1} Â· {n}</em></span>
         ))}
       </div>
       <button className="skip" onClick={onSkip}>Skip intro</button>
@@ -151,7 +152,7 @@ function Intro({ onSkip }) {
 }
 
 /* ---------- LocalLens Backend OTP service (Brevo) ---------- */
-const API_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
+const API_URL = API_BASE_URL;
 
 const otpApi = {
   async send(email) {
@@ -204,15 +205,15 @@ const friendly = (err) =>
   err?.message || ERR[err?.code] || "Something went wrong. Please try again.";
 
 const COPY = {
-  login: { kicker: "Welcome back", title: "LOGIN NOW", lead: "Your city’s best experiences are one sign-in away.", perks: ["Recommendations shaped by your taste", "Save events and get reminders", "Pick up right where you left off"] },
-  forgot: { kicker: "No stress", title: "RESET IT", lead: "Enter your email and we’ll send a link to get you back in.", perks: ["The link arrives in a minute", "Check spam if you can’t see it", "Then sign in as usual"] },
+  login: { kicker: "Welcome back", title: "LOGIN NOW", lead: "Your cityâ€™s best experiences are one sign-in away.", perks: ["Recommendations shaped by your taste", "Save events and get reminders", "Pick up right where you left off"] },
+  forgot: { kicker: "No stress", title: "RESET IT", lead: "Enter your email and weâ€™ll send a link to get you back in.", perks: ["The link arrives in a minute", "Check spam if you canâ€™t see it", "Then sign in as usual"] },
   signup: { kicker: "New here?", title: "JOIN THE CITY", lead: "Create your free account and start discovering Bengaluru.", perks: ["Personal picks from day one", "Never miss a festival or hackathon", "Share events with your community"] },
-  otp: { kicker: "Check your inbox", title: "ALMOST THERE", lead: "Enter the 6-digit code we emailed you to finish your account.", perks: ["The code expires in 10 minutes", "Check spam if it’s missing", "Wrong email? Go back and edit it"] },
+  otp: { kicker: "Check your inbox", title: "ALMOST THERE", lead: "Enter the 6-digit code we emailed you to finish your account.", perks: ["The code expires in 10 minutes", "Check spam if itâ€™s missing", "Wrong email? Go back and edit it"] },
 };
 const CARD = {
-  login: ["Welcome back", "See what’s happening in Bengaluru today."],
+  login: ["Welcome back", "See whatâ€™s happening in Bengaluru today."],
   signup: ["Create your account", "Free forever. Takes under a minute."],
-  forgot: ["Forgot password?", "We’ll email you a secure reset link."],
+  forgot: ["Forgot password?", "Weâ€™ll email you a secure reset link."],
   otp: ["Verify your email", "Type the 6-digit code we just sent."],
 };
 const NET = [[30, 150], [95, 80], [165, 125], [235, 45], [270, 150], [150, 30]];
@@ -344,7 +345,7 @@ export default function Login({ onSuccess, introOnce = false }) {
     if (view === "otp") return verify(otp.join(""));
     if (view === "signup") {
       if (password.length < 8) return setError("Use at least 8 characters for your password.");
-      if (password !== confirm) return setError("Passwords don’t match.");
+      if (password !== confirm) return setError("Passwords donâ€™t match.");
     }
     setBusy(true);
     try {
@@ -407,7 +408,7 @@ export default function Login({ onSuccess, introOnce = false }) {
 
         <section className="right">
           <a className="home-back" href="/" aria-label="Back to LocalLens home">
-            <span aria-hidden="true">←</span>
+            <span aria-hidden="true">â†</span>
             Back to home
           </a>
 
@@ -422,7 +423,7 @@ export default function Login({ onSuccess, introOnce = false }) {
                 <button type="button" role="tab" aria-selected={view === "signup"} className={view === "signup" ? "on" : ""} onClick={() => go("signup")}>Create account</button>
               </div>
             ) : (
-              <button type="button" className="back" onClick={() => go(view === "otp" ? "signup" : "login")}>← {view === "otp" ? "Edit details" : "Back to sign in"}</button>
+              <button type="button" className="back" onClick={() => go(view === "otp" ? "signup" : "login")}>â† {view === "otp" ? "Edit details" : "Back to sign in"}</button>
             )}
 
             <div className="pane" key={view}>
@@ -450,7 +451,7 @@ export default function Login({ onSuccess, introOnce = false }) {
                     </div>
                   )}
                   <Field label="Confirm password" value={confirm} onChange={setConfirm} auto="new-password" show={showPw} onToggle={() => setShowPw(!showPw)} />
-                  {confirm && <p className={`match ${confirm === password ? "good" : ""}`}>{confirm === password ? "Passwords match" : "Passwords don’t match yet"}</p>}
+                  {confirm && <p className={`match ${confirm === password ? "good" : ""}`}>{confirm === password ? "Passwords match" : "Passwords donâ€™t match yet"}</p>}
                 </>
               )}
 
@@ -483,7 +484,7 @@ export default function Login({ onSuccess, introOnce = false }) {
               )}
             </div>
           </form>
-          <button className="replay" onClick={replay}>↻ Replay intro</button>
+          <button className="replay" onClick={replay}>â†» Replay intro</button>
         </section>
       </main>
     </div>

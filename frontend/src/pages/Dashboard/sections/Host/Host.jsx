@@ -1,4 +1,4 @@
-
+﻿
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 
 import { auth, db } from "../../../../firebase";
+import { API_BASE_URL } from "../../../../api.js";
 import DashboardNavbar from "../Navbar/Navbar";
 import "./Host.css";
 
@@ -906,7 +907,7 @@ export default function Host() {
       if (!currentUser) throw new Error("Your session expired. Please sign in again.");
 
       const token = await currentUser.getIdToken();
-      const apiBase = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
+      const apiBase = API_BASE_URL;
       const response = await fetch(
         `${apiBase}/api/hosted-events/${encodeURIComponent(eventIdRef.current)}/submit`,
         {
@@ -1643,7 +1644,7 @@ export default function Host() {
                   {platformFields.map((field) => (
                     <label className={`host-attendee-field ${field.required ? "locked" : ""}`} key={field.value}>
                       <input type="checkbox" checked={selectedFields.includes(field.value)} disabled={field.required} onChange={(e) => toggleAttendeeField(field.value, e.target.checked)} />
-                      <span><strong>{field.label}{field.required ? " · Required" : ""}</strong><small>{field.description}</small></span>
+                      <span><strong>{field.label}{field.required ? " Â· Required" : ""}</strong><small>{field.description}</small></span>
                     </label>
                   ))}
                 </div>
@@ -2308,7 +2309,7 @@ export default function Host() {
         <footer className="host-footer">
           <span>Made for curious minds.</span>
           <span>
-            LocalLens <i>•</i> Discover more.
+            LocalLens <i>â€¢</i> Discover more.
           </span>
         </footer>
       </main>

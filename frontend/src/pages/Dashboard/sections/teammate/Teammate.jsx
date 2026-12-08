@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -24,11 +24,10 @@ import {
 } from "lucide-react";
 import DashboardNavbar from "../Navbar/Navbar";
 import { auth } from "../../../../firebase";
+import { API_BASE_URL } from "../../../../api.js";
 import "./Teammate.css";
 
-const API_BASE = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000"
-).replace(/\/$/, "");
+const API_BASE = API_BASE_URL;
 
 function formatDate(value) {
   if (!value) return "Date to be announced";
@@ -145,7 +144,7 @@ function ChatWindow({ profile, deadline, messages, status, onSend, onClose }) {
               {expired
                 ? "Chat closed"
                 : status === "ready"
-                  ? `Chat closes with the event • ${formatTimeLeft(deadline - now)}`
+                  ? `Chat closes with the event â€¢ ${formatTimeLeft(deadline - now)}`
                   : status === "error"
                     ? "Connection problem"
                     : "Connecting..."}
@@ -834,7 +833,7 @@ export default function Teammate() {
                                         </div>
                                         {(profile.college || profile.course || profile.year) && (
                                           <p className="ll-teammate-profile-meta">
-                                            {[profile.college, profile.course, profile.year].filter(Boolean).join(" • ")}
+                                            {[profile.college, profile.course, profile.year].filter(Boolean).join(" â€¢ ")}
                                           </p>
                                         )}
                                         {profile.bio && <p className="ll-teammate-profile-bio">{profile.bio}</p>}
