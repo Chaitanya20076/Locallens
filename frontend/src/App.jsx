@@ -14,6 +14,7 @@ import Contact from "./pages/Contact/Contact";
 import Home from "./pages/Home/Home";
 import PrivacyPolicy from "./pages/PrivacyPolicy/PrivacyPolicy";
 import Terms from "./pages/Terms/Terms";
+import Tech from "./pages/Tech/Tech";
 import Login from "./pages/Login";
 import OnboardingIntro from "./pages/OnboardingIntro";
 
@@ -101,6 +102,7 @@ function AppLayout() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/technology" element={<Tech />} />
 
         {/* Authentication */}
         <Route path="/login" element={<LoginPage />} />

@@ -94,6 +94,10 @@ const Navbar = () => {
             About Us
           </NavLink>
 
+          <NavLink to="/technology" className={navClass}>
+            Technology
+          </NavLink>
+
           <NavLink to="/Prelogin/Events" className={navClass}>
             Explore Events
           </NavLink>
@@ -199,6 +203,14 @@ const Navbar = () => {
             onClick={closeMobileMenu}
           >
             About Us
+          </NavLink>
+
+          <NavLink
+            to="/technology"
+            className={navClass}
+            onClick={closeMobileMenu}
+          >
+            Technology
           </NavLink>
 
           <NavLink
