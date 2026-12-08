@@ -7,6 +7,7 @@ const SEARCHES = "connectionSearches";
 const MATCHES = "connectionMatches";
 const USERS = "users";
 
+
 const SARVAM_API_KEY = process.env.SARVAM_API_KEY;
 const SARVAM_MODEL = process.env.SARVAM_MODEL || "sarvam-105b";
 const SARVAM_URL =
@@ -16,6 +17,54 @@ const SARVAM_URL =
 const MIN_SCORE = Number(process.env.MATCHING_MIN_SCORE || 45);
 const MAX_CANDIDATES = 30;
 const VALID_TYPES = ["teammate", "event-buddy"];
+
+/*
+ * Sarvam tuning (all optional environment variables).
+ *
+ * sarvam-105b is a reasoning model: reasoning is ON by default and reasoning
+ * tokens are billed against max_tokens. A small max_tokens therefore lets the
+ * model "think" until the budget runs out and leaves empty or truncated JSON.
+ * We use a low reasoning effort and a roomier token budget by default.
+ *
+ *   SARVAM_REASONING_EFFORT : low (default) | medium | high | off
+ *   SARVAM_MAX_TOKENS       : default 4096
+ *   SARVAM_TIMEOUT_MS       : default 60000
+ *   SARVAM_JSON_MODE        : "false" disables response_format (default on)
+ *   SARVAM_DEBUG_LOGS       : "true" logs a short excerpt of model output
+ */
+function parseReasoningEffort(raw) {
+  if (raw === undefined) return "low";
+
+  const value = String(raw).trim().toLowerCase();
+
+  if (["off", "none", "null", "disabled", "false"].includes(value)) return null;
+  if (value === "" || value === "default") return undefined;
+
+  return value;
+}
+
+const SARVAM_REASONING_EFFORT = parseReasoningEffort(
+  process.env.SARVAM_REASONING_EFFORT
+);
+
+const SARVAM_MAX_TOKENS =
+  Number(process.env.SARVAM_MAX_TOKENS) > 0
+    ? Number(process.env.SARVAM_MAX_TOKENS)
+    : 4096;
+
+const SARVAM_TIMEOUT_MS =
+  Number(process.env.SARVAM_TIMEOUT_MS) > 0
+    ? Number(process.env.SARVAM_TIMEOUT_MS)
+    : 60000;
+
+const SARVAM_JSON_MODE =
+  String(process.env.SARVAM_JSON_MODE || "true").toLowerCase() !== "false";
+
+const SARVAM_DEBUG_LOGS =
+  String(process.env.SARVAM_DEBUG_LOGS || "false").toLowerCase() === "true";
+
+const MAX_MATCHING_ATTEMPTS = 2;
+const MIN_REASON_LENGTH = 15;
 
 /* ==========================================
    AUTHENTICATION
@@ -61,14 +110,8 @@ function cleanString(value, max = 500) {
     : "";
 }
 
-function cleanArray(value, max = 20) {
-  if (!Array.isArray(value)) return [];
-
-  return value
-    .filter((item) => typeof item === "string")
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .slice(0, max);
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 function timestampMillis(value) {
@@ -78,66 +121,260 @@ function timestampMillis(value) {
   return Number.isNaN(result) ? 0 : result;
 }
 
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/* ==========================================
+   PROFILE EXTRACTION
+========================================== */
+
+/**
+ * Turns the many shapes a "list" field can take in Firestore into a clean
+ * array of strings:
+ *   ["React", "Node.js"]                 -> as is
+ *   "React, Node.js; Python"             -> split on , ; | and new lines
+ *   [{ name: "React" }, { label: "JS" }] -> uses name / label / title / skill
+ *   { React: true, Python: true }        -> keys whose value is true
+ *   { frontend: ["React"], backend: [] } -> grouped lists are flattened
+ */
+function toStringList(value, max = 20, itemMax = 80) {
+  const collected = [];
+
+  const collect = (input, depth = 0) => {
+    if (input === null || input === undefined || depth > 3) return;
+
+    if (typeof input === "string") {
+      input.split(/[,;\n|]+/).forEach((part) => {
+        const text = cleanString(part, itemMax);
+        if (text) collected.push(text);
+      });
+      return;
+    }
+
+    if (Array.isArray(input)) {
+      input.forEach((item) => collect(item, depth + 1));
+      return;
+    }
+
+    if (isPlainObject(input)) {
+      const named =
+        input.name ?? input.label ?? input.title ?? input.skill ?? input.value;
+
+      if (typeof named === "string") {
+        collect(named, depth + 1);
+        return;
+      }
+
+      for (const [key, flag] of Object.entries(input)) {
+        if (flag === true) {
+          collect(key, depth + 1);
+        } else if (Array.isArray(flag) || isPlainObject(flag)) {
+          collect(flag, depth + 1);
+        }
+      }
+    }
+  };
+
+  collect(value);
+
+  const seen = new Set();
+  const unique = [];
+
+  for (const item of collected) {
+    const key = item.toLowerCase();
+    if (seen.has(key)) continue;
+
+    seen.add(key);
+    unique.push(item);
+
+    if (unique.length >= max) break;
+  }
+
+  return unique;
+}
+
+// Nested objects some apps use to group profile fields.
+const NESTED_PROFILE_KEYS = ["profile", "profileData", "personalInfo", "details"];
+
+// Field names under which a user's skills may be stored.
+const SKILL_FIELD_KEYS = [
+  "skills", "technicalSkills", "technical_skills", "techStack", "tech_stack",
+  "skillSet", "skillset", "coreSkills", "topSkills", "expertise",
+  "technologies", "tools", "frameworks", "programmingLanguages",
+];
+
+const BIO_FIELD_KEYS = [
+  "bio", "about", "aboutMe", "description", "headline", "summary",
+];
+
+/**
+ * Read-only view of a Firestore profile: values from nested profile objects
+ * are merged underneath the top-level fields (top-level wins). Nothing is ever
+ * written back to Firestore.
+ */
+function flattenProfile(profile) {
+  const source = isPlainObject(profile) ? profile : {};
+  let merged = {};
+
+  for (const key of NESTED_PROFILE_KEYS) {
+    if (isPlainObject(source[key])) {
+      merged = { ...merged, ...source[key] };
+    }
+  }
+
+  return { ...merged, ...source };
+}
+
+function firstString(source, keys, max) {
+  for (const key of keys) {
+    const value = source[key];
+
+    if (typeof value === "string" && value.trim()) {
+      return cleanString(value, max);
+    }
+
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return cleanString(String(value), max);
+    }
+  }
+
+  return "";
+}
+
+function unionList(source, keys, max, itemMax) {
+  return toStringList(
+    keys.map((key) => source[key]).filter((value) => value !== undefined),
+    max,
+    itemMax
+  );
+}
+
 const PROFILE_SKILL_TERMS = [
-  "JavaScript", "TypeScript", "React.js", "React", "HTML", "CSS",
-  "Tailwind CSS", "Node.js", "Express.js", "Python", "Java", "C",
+  "JavaScript", "TypeScript", "React.js", "React", "Next.js", "Vue.js",
+  "HTML", "CSS", "Tailwind CSS", "Node.js", "Express.js", "Python", "Java",
   "C++", "Firebase", "Firestore", "MongoDB", "MySQL", "PostgreSQL",
   "REST APIs", "REST API", "FastAPI", "Django", "Flask",
   "AI/ML", "Machine Learning", "Deep Learning", "LLM APIs",
   "API Integration", "UI/UX", "Figma", "Git", "GitHub",
-  "Docker", "AWS", "Cloud", "Data Structures", "DSA"
+  "Docker", "AWS", "Cloud", "Data Structures", "DSA",
 ];
 
+// Whole-term matching, so "Java" does not match "JavaScript" and "Git" does
+// not match "GitHub".
+const PROFILE_SKILL_PATTERNS = PROFILE_SKILL_TERMS.map((term) => ({
+  term,
+  regex: new RegExp(
+    `(?<![A-Za-z0-9+#])${escapeRegExp(term)}(?![A-Za-z0-9+#])`,
+    "i"
+  ),
+}));
+
+function inferSkillsFromText(text) {
+  if (!text) return [];
+
+  const matched = PROFILE_SKILL_PATTERNS
+    .filter(({ regex }) => regex.test(text))
+    .map(({ term }) => term);
+
+  // "React" is redundant when "React.js" matched, "REST API" when "REST APIs".
+  return matched.filter(
+    (term) =>
+      !matched.some(
+        (other) =>
+          other !== term &&
+          other.length > term.length &&
+          other.toLowerCase().startsWith(term.toLowerCase())
+      )
+  );
+}
+
 function extractSkillsFromProfile(profile = {}) {
-  const explicitSkills = cleanArray(
-    profile.skills || profile.technicalSkills || profile.techStack,
-    40
-  );
+  const source = flattenProfile(profile);
 
-  const bio = cleanString(
-    [profile.bio, profile.about, profile.description].filter(Boolean).join(" "),
-    3000
-  );
+  const explicitSkills = unionList(source, SKILL_FIELD_KEYS, 40, 60);
 
-  const combinedText = bio.toLowerCase();
-  const inferredFromBio = PROFILE_SKILL_TERMS.filter((skill) =>
-    combinedText.includes(skill.toLowerCase())
-  );
+  const bioText = BIO_FIELD_KEYS
+    .map((key) => (typeof source[key] === "string" ? source[key] : ""))
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, 3000);
 
-  return [...new Set([...explicitSkills, ...inferredFromBio])].slice(0, 40);
+  return toStringList(
+    [...explicitSkills, ...inferSkillsFromText(bioText)],
+    40,
+    60
+  );
 }
 
 function safeProfile(uid, profile = {}) {
+  const source = flattenProfile(profile);
+
   return {
     uid,
-    name: cleanString(profile.name || profile.displayName, 80) || "LocalLens member",
-    photoURL: cleanString(
-      profile.photoURL || profile.photoUrl || profile.avatar,
+    name:
+      firstString(source, ["name", "displayName", "fullName"], 80) ||
+      "LocalLens member",
+    photoURL: firstString(
+      source,
+      ["photoURL", "photoUrl", "avatar", "profileImage", "profilePicture"],
       1000
     ),
-    bio: cleanString(
-      profile.bio || profile.about || profile.description,
-      1000
-    ),
+    bio: firstString(source, BIO_FIELD_KEYS, 1000),
     skills: extractSkillsFromProfile(profile),
-    interests: cleanArray(
-      profile.interests || profile.hobbies,
-      30
-    ),
-    college: cleanString(
-      profile.college || profile.collegeName || profile.institution,
+    interests: unionList(source, ["interests", "hobbies"], 30, 80),
+    college: firstString(
+      source,
+      ["college", "collegeName", "institution", "university"],
       120
     ),
-    course: cleanString(profile.course || profile.branch, 100),
-    year: cleanString(
-      profile.year || profile.studyYear || profile.academicYear,
-      50
-    ),
-    preferredRoles: cleanArray(
-      profile.preferredRoles || profile.roles,
-      20
+    course: firstString(source, ["course", "branch", "department"], 100),
+    year: firstString(source, ["year", "studyYear", "academicYear"], 50),
+    preferredRoles: unionList(
+      source,
+      ["preferredRoles", "roles", "preferredRole", "role"],
+      20,
+      80
     ),
   };
+}
+
+/**
+ * Field availability only: which top-level field NAMES exist on the Firestore
+ * profile document and how many values were extracted. Never logs the values.
+ */
+function describeProfileAvailability(rawProfile, exists, profile) {
+  return {
+    documentFound: exists,
+    fieldNames: isPlainObject(rawProfile)
+      ? Object.keys(rawProfile).slice(0, 50)
+      : [],
+    skillsExtracted: profile.skills.length,
+    interestsExtracted: profile.interests.length,
+    rolesExtracted: profile.preferredRoles.length,
+    bioLength: profile.bio.length,
+  };
+}
+
+/** Profile fields that are useful to the model; no uid, name or photo. */
+function profileForAi(profile, bioMax = 500) {
+  const result = {
+    skills: profile.skills,
+    interests: profile.interests,
+    preferredRoles: profile.preferredRoles,
+    bio: cleanString(profile.bio, bioMax),
+    college: profile.college,
+    course: profile.course,
+    year: profile.year,
+  };
+
+  for (const [key, value] of Object.entries(result)) {
+    if (!value || (Array.isArray(value) && !value.length)) {
+      delete result[key];
+    }
+  }
+
+  return result;
 }
 
 function getEventSnapshot(body) {
@@ -196,172 +433,355 @@ function getReasonForUser(match, uid) {
 }
 
 /* ==========================================
+   SARVAM ERRORS
+========================================== */
+
+/**
+ * fatal  = retrying cannot help (missing key, rejected key, bad request).
+ * status = HTTP status the LocalLens API will answer with.
+ */
+function sarvamError(message, { status = 502, fatal = false, code = "sarvam_error" } = {}) {
+  const error = new Error(message);
+  error.status = status;
+  error.fatal = fatal;
+  error.code = code;
+  return error;
+}
+
+/* ==========================================
    SARVAM JSON PARSER
 ========================================== */
 
-
-function parseJsonFromModel(content) {
-  if (typeof content !== "string" || !content.trim()) {
-    throw new Error("Sarvam returned an empty response.");
-  }
-
-  let text = content
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
-
-  // First: try parsing the complete response.
-  const candidates = [text];
-
-  // Also try extracting JSON if Sarvam adds explanatory text.
-  const firstObject = text.indexOf("{");
-  const lastObject = text.lastIndexOf("}");
-
-  const firstArray = text.indexOf("[");
-  const lastArray = text.lastIndexOf("]");
-
-  if (firstObject !== -1 && lastObject > firstObject) {
-    candidates.push(text.slice(firstObject, lastObject + 1));
-  }
-
-  if (firstArray !== -1 && lastArray > firstArray) {
-    candidates.push(text.slice(firstArray, lastArray + 1));
-  }
-
-  for (const candidate of candidates) {
+function tryParseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
     try {
-      return JSON.parse(candidate);
+      // Tolerate trailing commas, a common LLM slip.
+      return JSON.parse(text.replace(/,\s*([}\]])/g, "$1"));
     } catch {
-      try {
-        return JSON.parse(
-          candidate.replace(/,\s*([}\]])/g, "$1")
-        );
-      } catch {
-        // Try the next candidate.
-      }
+      return undefined;
+    }
+  }
+}
+
+/** Returns the balanced {...} or [...] block starting at `start`, or null. */
+function findBalancedJson(text, start) {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === "{" || ch === "[") {
+      depth++;
+    } else if (ch === "}" || ch === "]") {
+      depth--;
+      if (depth === 0) return text.slice(start, i + 1);
     }
   }
 
-  console.error(
-    "[LocalLens][Sarvam] Invalid JSON excerpt:",
-    text.slice(0, 3000)
-  );
-
-  throw new Error("Sarvam returned invalid JSON.");
+  return null;
 }
 
+/**
+ * Parses the model's text into JSON. Handles reasoning blocks
+ * (<think>...</think>), Markdown code fences and prose around the JSON.
+ * Throws a SarvamOutputError-style error (retryable) when nothing parses.
+ */
+function parseModelJson(content) {
+  if (typeof content !== "string" || !content.trim()) {
+    throw sarvamError("Sarvam returned an empty response.", {
+      code: "empty_content",
+    });
+  }
+
+  let text = content.replace(/<think>[\s\S]*?<\/think>/gi, "");
+
+  // Some reasoning models omit the opening tag and only emit </think>.
+  const lastClose = text.toLowerCase().lastIndexOf("</think>");
+  if (lastClose !== -1) text = text.slice(lastClose + "</think>".length);
+
+  if (/<think>/i.test(text)) {
+    throw sarvamError(
+      "Sarvam output ended inside its reasoning block (no answer produced).",
+      { code: "unclosed_reasoning" }
+    );
+  }
+
+  text = text.trim();
+
+  const candidates = [text];
+
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced?.[1]?.trim()) candidates.push(fenced[1].trim());
+
+  // Every balanced top-level JSON block in the text.
+  let cursor = 0;
+  let blocks = 0;
+
+  while (cursor < text.length && blocks < 10) {
+    const rest = text.slice(cursor);
+    const offset = rest.search(/[{[]/);
+    if (offset === -1) break;
+
+    const start = cursor + offset;
+    const block = findBalancedJson(text, start);
+
+    if (!block) break; // unterminated: truncated output
+    candidates.push(block);
+    cursor = start + block.length;
+    blocks++;
+  }
+
+  const parsed = [];
+
+  for (const candidate of candidates) {
+    const value = tryParseJson(candidate);
+
+    if (value !== undefined && value !== null && typeof value === "object") {
+      parsed.push(value);
+    }
+  }
+
+  if (!parsed.length) {
+    throw sarvamError("Sarvam returned invalid or truncated JSON.", {
+      code: "invalid_json",
+    });
+  }
+
+  // Prefer the block that actually carries a matches array.
+  return (
+    parsed.find((value) => isPlainObject(value) && Array.isArray(value.matches)) ||
+    parsed[0]
+  );
+}
 
 /* ==========================================
    SARVAM API REQUEST
 ========================================== */
 
-async function callSarvam(messages, maxTokens = 2500) {
-  if (!SARVAM_API_KEY) {
-    const error = new Error(
-      "SARVAM_API_KEY is missing. Add it to backend .env."
-    );
+// Optional request fields the API rejected with HTTP 400 (learned at runtime).
+const unsupportedSarvamParams = new Set();
 
-    error.status = 503;
-    throw error;
+function describeUsage(usage) {
+  if (!isPlainObject(usage)) return undefined;
+
+  return {
+    prompt: usage.prompt_tokens,
+    completion: usage.completion_tokens,
+    total: usage.total_tokens,
+  };
+}
+
+/** Normalises message.content (string, parts array or object) to a string. */
+function contentToString(content) {
+  if (typeof content === "string") return content;
+
+  if (Array.isArray(content)) {
+    return content
+      .map((part) =>
+        typeof part === "string"
+          ? part
+          : typeof part?.text === "string"
+            ? part.text
+            : ""
+      )
+      .join("");
+  }
+
+  if (content && typeof content === "object") {
+    return JSON.stringify(content);
+  }
+
+  return "";
+}
+
+/**
+ * Sends one chat completion request and returns the model's text.
+ * Never logs the API key, the prompt or (unless SARVAM_DEBUG_LOGS=true) the
+ * model output, because both contain user-provided text.
+ */
+async function callSarvam(
+  messages,
+  {
+    maxTokens = SARVAM_MAX_TOKENS,
+    reasoningEffort = SARVAM_REASONING_EFFORT,
+  } = {}
+) {
+  if (!SARVAM_API_KEY) {
+    throw sarvamError("SARVAM_API_KEY is missing. Add it to backend .env.", {
+      status: 503,
+      fatal: true,
+      code: "missing_api_key",
+    });
   }
 
   const controller = new AbortController();
-
-  const timeout = setTimeout(
-    () => controller.abort(),
-    45000
-  );
+  const timeout = setTimeout(() => controller.abort(), SARVAM_TIMEOUT_MS);
+  const startedAt = Date.now();
 
   try {
-    const response = await fetch(SARVAM_URL, {
-      method: "POST",
+    let response;
+    let data;
 
-      headers: {
-        "Content-Type": "application/json",
-        "api-subscription-key": SARVAM_API_KEY,
-      },
-
-      body: JSON.stringify({
+    // Up to 3 passes: the first, plus one pass per optional parameter the API
+    // rejects (response_format / reasoning_effort).
+    for (let pass = 0; pass < 3; pass++) {
+      const body = {
         model: SARVAM_MODEL,
         messages,
         temperature: 0.1,
         max_tokens: maxTokens,
-        response_format: {
-          type: "json_object",
+      };
+
+      if (SARVAM_JSON_MODE && !unsupportedSarvamParams.has("response_format")) {
+        body.response_format = { type: "json_object" };
+      }
+
+      if (
+        reasoningEffort !== undefined &&
+        !unsupportedSarvamParams.has("reasoning_effort")
+      ) {
+        body.reasoning_effort = reasoningEffort;
+      }
+
+      response = await fetch(SARVAM_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "api-subscription-key": SARVAM_API_KEY,
         },
-      }),
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
 
-      signal: controller.signal,
-    });
+      const raw = await response.text();
 
-    const raw = await response.text();
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        console.error(
+          `[LocalLens][Sarvam] Unreadable response body. HTTP ${response.status}, ${raw.length} chars.`
+        );
 
-    let data;
+        throw sarvamError(
+          `Sarvam returned an unreadable response (HTTP ${response.status}).`,
+          { code: "unreadable_response" }
+        );
+      }
 
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      console.error(
-        "[LocalLens][Sarvam] Unreadable raw response:",
-        raw.slice(0, 3000)
+      const apiMessage = cleanString(
+        data?.error?.message || data?.message || "",
+        300
       );
 
-      throw new Error(
-        `Sarvam returned an unreadable response. HTTP ${response.status}.`
-      );
+      if (response.status === 400) {
+        const rejected = ["response_format", "reasoning_effort"].find(
+          (name) =>
+            apiMessage.toLowerCase().includes(name) &&
+            !unsupportedSarvamParams.has(name)
+        );
+
+        if (rejected) {
+          console.warn(
+            `[LocalLens][Sarvam] API rejected "${rejected}"; continuing without it.`
+          );
+          unsupportedSarvamParams.add(rejected);
+          continue;
+        }
+      }
+
+      break;
     }
 
-    console.log(
-      "\n[LocalLens][Sarvam] HTTP status:",
-      response.status
-    );
+    const elapsedMs = Date.now() - startedAt;
+    const choice = data?.choices?.[0];
 
     console.log(
-      "[LocalLens][Sarvam] FULL RESPONSE:",
-      JSON.stringify(data, null, 2)
+      `[LocalLens][Sarvam] HTTP ${response.status} in ${elapsedMs}ms`,
+      {
+        finishReason: choice?.finish_reason,
+        usage: describeUsage(data?.usage),
+      }
     );
 
     if (!response.ok) {
-      const error = new Error(
-        data?.error?.message ||
-        data?.message ||
-        `Sarvam API failed with HTTP ${response.status}.`
+      const apiMessage = cleanString(
+        data?.error?.message || data?.message || "",
+        300
       );
 
-      error.status = response.status === 429 ? 503 : 502;
-      throw error;
+      const authFailure = [401, 403].includes(response.status);
+      const badRequest = [400, 404, 422].includes(response.status);
+
+      throw sarvamError(
+        authFailure
+          ? "Sarvam rejected the API key (check SARVAM_API_KEY on Render)."
+          : apiMessage || `Sarvam API failed with HTTP ${response.status}.`,
+        {
+          status: response.status === 429 ? 503 : 502,
+          fatal: authFailure || badRequest,
+          code: authFailure
+            ? "auth_failed"
+            : badRequest
+              ? "bad_request"
+              : "http_retryable",
+        }
+      );
     }
 
-    let content = data?.choices?.[0]?.message?.content;
-
-    if (content && typeof content === "object") {
-      content = JSON.stringify(content);
+    if (choice?.finish_reason === "length") {
+      throw sarvamError(
+        "Sarvam stopped at the max_tokens limit before finishing its answer (reasoning tokens count toward the limit).",
+        { code: "truncated" }
+      );
     }
 
-    if (
-      typeof content !== "string" ||
-      !content.trim()
-    ) {
-      throw new Error(
-        "Sarvam response did not contain usable message content. Check [LocalLens][Sarvam] FULL RESPONSE in the backend terminal."
+    const content = contentToString(choice?.message?.content);
+
+    if (!content.trim()) {
+      throw sarvamError(
+        `Sarvam response had no message content (finish_reason: ${choice?.finish_reason ?? "unknown"}).`,
+        { code: "empty_content" }
       );
     }
 
     console.log(
-      "[LocalLens][Sarvam] MODEL CONTENT:",
-      content
+      `[LocalLens][Sarvam] Model content received: ${content.length} chars.`
     );
+
+    if (SARVAM_DEBUG_LOGS) {
+      console.log(
+        "[LocalLens][Sarvam] DEBUG content excerpt:",
+        content.slice(0, 1500)
+      );
+    }
 
     return content;
   } catch (error) {
     if (error.name === "AbortError") {
-      const timeoutError = new Error(
-        "Sarvam request timed out. Please retry."
-      );
+      throw sarvamError("Sarvam request timed out.", {
+        status: 504,
+        code: "timeout",
+      });
+    }
 
-      timeoutError.status = 504;
-      throw timeoutError;
+    if (error instanceof TypeError) {
+      // fetch() network failure.
+      throw sarvamError(`Could not reach Sarvam: ${error.message}`, {
+        code: "network_error",
+      });
     }
 
     throw error;
@@ -371,279 +791,408 @@ async function callSarvam(messages, maxTokens = 2500) {
 }
 
 /* ==========================================
-   REPAIR MALFORMED SARVAM JSON
+   CANDIDATE REFERENCES
 ========================================== */
 
-async function repairSarvamJson(rawContent) {
-  const messages = [
-    {
-      role: "system",
-      content: `You repair JSON. Return ONLY valid JSON with this exact shape:
-{"matches":[{"searchId":"candidate ID","score":75,"reasonForCurrentUser":"reason","reasonForCandidate":"reason","sharedSkills":["skill"]}]}
-If no match can be recovered, return {"matches":[]}. Never repeat the input object.`
-    },
-    {
-      role: "user",
-      content: `Repair this JSON into the required matches format. Do not echo it: ${String(rawContent).slice(0, 8000)}`
-    }
-  ];
+/**
+ * Sarvam never sees Firestore IDs. Each candidate gets a short temporary
+ * reference (CANDIDATE_1, CANDIDATE_2, ...) and only this backend can map it
+ * back to the real search document ID. The mapping lives only for the
+ * duration of one matching run.
+ */
+function buildCandidateReferences(candidateProfiles) {
+  const refToSearchId = new Map();
 
-  const repairedContent = await callSarvam(messages, 1800);
-  return parseJsonFromModel(repairedContent);
+  const aiCandidates = candidateProfiles.map((candidate, index) => {
+    const candidateRef = `CANDIDATE_${index + 1}`;
+    refToSearchId.set(candidateRef, candidate.searchId);
+
+    return {
+      candidateRef,
+      requirements: cleanString(candidate.requirements, 1200),
+      profile: profileForAi(candidate.profile),
+    };
+  });
+
+  return { refToSearchId, aiCandidates };
 }
 
 /* ==========================================
-   EXTRACT MATCHES FROM SARVAM RESPONSE
+   PROMPTS
 ========================================== */
 
+const OUTPUT_EXAMPLE =
+  '{"matches":[{"candidateRef":"CANDIDATE_1","score":90,"reasonForCurrentUser":"Explanation for the current user.","reasonForCandidate":"Explanation for the candidate.","sharedSkills":["React.js","Node.js"]}]}';
 
-function extractMatches(parsed, depth = 0) {
-  if (!parsed || depth > 8) return null;
+function buildSystemPrompt(minScore) {
+  return `You are LocalLens, an AI teammate and event-buddy matching engine.
 
-  // Sarvam may return the matches array directly.
+Evaluate the current user against EVERY supplied candidate and return only the candidates that genuinely qualify.
+
+Teammate matching:
+- Reward complementary skills. Users do not need identical skills.
+- Recognise pairings such as frontend + backend, React + Node.js and Python + AI/ML when the requirements support them.
+- Weigh experience, preferred roles, stated requirements, project goals, and whether each person is looking for what the other offers.
+- Never invent skills or experience.
+
+Event-buddy matching:
+- Weigh shared interests, event goals, expectations and relevant experience.
+- Reward genuinely compatible interests.
+
+Rules:
+- Score from 0 to 100. Omit any candidate scoring below ${minScore}.
+- Guide: 85-100 strong mutual fit, 65-84 good fit, ${minScore}-64 partial fit.
+- reasonForCurrentUser is written to the current user (say "you"). reasonForCandidate is written to the candidate (say "you" for the candidate and "the other person" for the current user). Each is 1-2 sentences citing specific evidence from the supplied data.
+- sharedSkills lists the key skills, technologies or interests behind the match, only if they appear in the supplied data.
+- Copy candidateRef exactly as supplied. Never create, change or guess a candidateRef.
+- Never return the input data.
+
+Reply with ONLY this JSON, with no markdown, commentary or extra keys:
+${OUTPUT_EXAMPLE}
+If no candidate qualifies, reply exactly: {"matches":[]}`;
+}
+
+function buildCurrentUserForAi(currentSearch) {
+  return {
+    searchType: currentSearch.searchType,
+    event: {
+      title: cleanString(currentSearch.eventTitle, 250),
+      category: cleanString(currentSearch.eventCategory, 80),
+    },
+    requirements: cleanString(currentSearch.requirements, 1200),
+    profile: profileForAi(currentSearch.profile || {}),
+  };
+}
+
+function buildPrimaryMessages(currentUser, aiCandidates, minScore) {
+  const refs = aiCandidates.map((candidate) => candidate.candidateRef);
+
+  return [
+    { role: "system", content: buildSystemPrompt(minScore) },
+    {
+      role: "user",
+      content:
+        `Evaluate the current user against every candidate.\n\n` +
+        `CURRENT_USER:\n${JSON.stringify(currentUser)}\n\n` +
+        `CANDIDATES:\n${JSON.stringify(aiCandidates)}\n\n` +
+        `Valid candidateRef values: ${refs.join(", ")}.\n` +
+        `Respond now with ONLY the {"matches":[...]} JSON object from your instructions. ` +
+        `Do not repeat or summarise CURRENT_USER or CANDIDATES.`,
+    },
+  ];
+}
+
+function buildCorrectiveMessages(currentUser, aiCandidates, minScore, previousProblem) {
+  const refs = aiCandidates.map((candidate) => candidate.candidateRef);
+
+  const compact = (entry) => ({
+    ...(entry.candidateRef ? { candidateRef: entry.candidateRef } : {}),
+    ...(entry.searchType ? { searchType: entry.searchType } : {}),
+    requirements: entry.requirements,
+    skills: entry.profile?.skills,
+    preferredRoles: entry.profile?.preferredRoles,
+    interests: entry.profile?.interests,
+  });
+
+  return [
+    {
+      role: "system",
+      content:
+        `You are a matching evaluator. Output ONLY JSON, nothing else. Never repeat the input data. ` +
+        `Schema: ${OUTPUT_EXAMPLE} ` +
+        `Copy candidateRef exactly from the supplied list.`,
+    },
+    {
+      role: "user",
+      content:
+        `Your previous reply was rejected because ${previousProblem}.\n` +
+        `Do NOT repeat the input. Evaluate CURRENT_USER against each candidate and return the matches JSON.\n\n` +
+        `CURRENT_USER:\n${JSON.stringify(compact(currentUser))}\n\n` +
+        `CANDIDATES:\n${JSON.stringify(aiCandidates.map(compact))}\n\n` +
+        `Allowed candidateRef values: ${refs.join(", ")}.\n` +
+        `Score 0-100 and include only scores >= ${minScore}. ` +
+        `reasonForCurrentUser is addressed to the current user; reasonForCandidate is addressed to the candidate. ` +
+        `If none qualify, return {"matches":[]}.`,
+    },
+  ];
+}
+
+/* ==========================================
+   RESPONSE VALIDATION
+========================================== */
+
+const ECHO_KEYS = [
+  "currentUser", "currentSearch", "candidates", "allowedCandidateRefs",
+  "minimumScore", "requirements", "profile",
+];
+
+/** True when the model handed back the input payload instead of matches. */
+function looksLikeEchoedInput(parsed) {
+  return (
+    isPlainObject(parsed) &&
+    !Array.isArray(parsed.matches) &&
+    ECHO_KEYS.some((key) => key in parsed)
+  );
+}
+
+const WRAPPER_KEYS = ["result", "data", "output", "response"];
+
+/**
+ * Finds the matches array: {"matches": [...]}, a bare non-empty array of
+ * objects that each carry candidateRef, or one level of common wrapper
+ * ({"result": {...}}, or JSON inside a string).
+ */
+function extractMatchesArray(parsed, depth = 0) {
+  if (parsed === null || parsed === undefined || depth > 3) return null;
+
   if (Array.isArray(parsed)) {
-    if (
-      parsed.length === 0 ||
-      parsed.some(
-        (item) =>
-          item &&
-          typeof item === "object" &&
-          !Array.isArray(item) &&
-          ("searchId" in item || "search_id" in item)
-      )
-    ) {
-      return parsed;
-    }
-
-    for (const item of parsed) {
-      const result = extractMatches(item, depth + 1);
-      if (Array.isArray(result)) return result;
-    }
-
-    return null;
+    return parsed.length > 0 &&
+      parsed.every((item) => isPlainObject(item) && "candidateRef" in item)
+      ? parsed
+      : null;
   }
 
-  if (typeof parsed !== "object") return null;
+  if (!isPlainObject(parsed)) return null;
 
-  // Standard and common nested response structures.
-  const possibleKeys = [
-    "matches",
-    "result",
-    "data",
-    "output",
-    "response",
-    "content",
-    "text"
-  ];
+  if (Array.isArray(parsed.matches)) return parsed.matches;
 
-  for (const key of possibleKeys) {
-    if (!(key in parsed)) continue;
+  for (const key of WRAPPER_KEYS) {
+    let value = parsed[key];
 
-    const value = parsed[key];
-
-    if (key === "matches" && Array.isArray(value)) {
-      return value;
-    }
-
-    // Sometimes the model puts JSON inside a string.
     if (typeof value === "string") {
       try {
-        const nested = parseJsonFromModel(value);
-        const result = extractMatches(nested, depth + 1);
-        if (Array.isArray(result)) return result;
+        value = parseModelJson(value);
       } catch {
-        // Continue checking other fields.
+        continue;
       }
     }
 
-    const result = extractMatches(value, depth + 1);
-    if (Array.isArray(result)) return result;
+    const found = extractMatchesArray(value, depth + 1);
+    if (found) return found;
   }
 
   return null;
 }
 
+function summariseRejections(rejections) {
+  const counts = {};
+
+  for (const rejection of rejections) {
+    counts[rejection.code] = (counts[rejection.code] || 0) + 1;
+  }
+
+  return Object.entries(counts)
+    .map(([code, count]) => `${code} x${count}`)
+    .join(", ");
+}
+
+/**
+ * Strictly validates the model's reply against the backend reference map.
+ *
+ * Returns { ok: true, matches, rejections }  - matches carry the resolved
+ *   Firestore `searchId`; an empty `matches` array is a VALID empty result.
+ * Returns { ok: false, code, reason }        - the reply is unusable and the
+ *   caller must retry or fail. Nothing is ever resolved from an invalid reply.
+ */
+function validateSarvamMatches(parsed, refToSearchId, minScore = MIN_SCORE) {
+  if (looksLikeEchoedInput(parsed)) {
+    return {
+      ok: false,
+      code: "echoed_input",
+      reason: "the reply repeated the input data instead of returning matches",
+    };
+  }
+
+  const rawMatches = extractMatchesArray(parsed);
+
+  if (!rawMatches) {
+    return {
+      ok: false,
+      code: "no_matches_array",
+      reason: 'the reply had no top-level "matches" array',
+    };
+  }
+
+  const accepted = [];
+  const rejections = [];
+  const seenRefs = new Set();
+
+  rawMatches.forEach((item, index) => {
+    const reject = (code, ref) => {
+      rejections.push({ index, code, ref: cleanString(ref, 40) });
+    };
+
+    if (!isPlainObject(item)) return reject("not_an_object");
+
+    const ref = item.candidateRef;
+
+    // Exact lookup only: no trimming, no case folding, no fuzzy matching.
+    if (typeof ref !== "string" || !refToSearchId.has(ref)) {
+      return reject("unknown_candidate_ref", ref);
+    }
+
+    if (seenRefs.has(ref)) return reject("duplicate_candidate_ref", ref);
+    seenRefs.add(ref);
+
+    const score = item.score;
+
+    if (
+      typeof score !== "number" ||
+      !Number.isFinite(score) ||
+      score < 0 ||
+      score > 100
+    ) {
+      return reject("invalid_score", ref);
+    }
+
+    if (score < minScore) return reject("below_min_score", ref);
+
+    const reasonForCurrentUser = cleanString(item.reasonForCurrentUser, 600);
+    const reasonForCandidate = cleanString(item.reasonForCandidate, 600);
+
+    if (reasonForCurrentUser.length < MIN_REASON_LENGTH) {
+      return reject("invalid_reason_for_current_user", ref);
+    }
+
+    if (reasonForCandidate.length < MIN_REASON_LENGTH) {
+      return reject("invalid_reason_for_candidate", ref);
+    }
+
+    if (
+      !Array.isArray(item.sharedSkills) ||
+      !item.sharedSkills.every((skill) => typeof skill === "string")
+    ) {
+      return reject("invalid_shared_skills", ref);
+    }
+
+    accepted.push({
+      candidateRef: ref,
+      searchId: refToSearchId.get(ref),
+      score: Math.round(score),
+      reasonForCurrentUser,
+      reasonForCandidate,
+      sharedSkills: toStringList(item.sharedSkills, 8, 60),
+    });
+  });
+
+  const structural = rejections.filter(
+    (rejection) => rejection.code !== "below_min_score"
+  );
+
+  // Matches were returned, none usable, and at least one was malformed or
+  // referenced an unknown candidate: that is a bad reply, not "no matches".
+  if (rawMatches.length > 0 && accepted.length === 0 && structural.length > 0) {
+    return {
+      ok: false,
+      code: "all_matches_invalid",
+      reason: `every returned match failed validation (${summariseRejections(rejections)})`,
+      rejections,
+    };
+  }
+
+  return { ok: true, matches: accepted, rejections };
+}
 
 /* ==========================================
    AI MATCHING ENGINE
 ========================================== */
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function askSarvamToRankMatches(currentSearch, candidateProfiles) {
+/**
+ * Ranks candidates with Sarvam and returns validated matches. Each returned
+ * match carries `searchId`, resolved by the backend from the temporary
+ * candidateRef. At most MAX_MATCHING_ATTEMPTS requests are made.
+ *
+ * `options.caller` and `options.backoffMs` exist so tests can inject a fake
+ * Sarvam client.
+ */
+async function askSarvamToRankMatches(currentSearch, candidateProfiles, options = {}) {
+  const {
+    caller = callSarvam,
+    minScore = MIN_SCORE,
+    backoffMs = 1500,
+  } = options;
+
   if (!candidateProfiles.length) return [];
-    const candidateIds = candidateProfiles.map((candidate) => candidate.searchId);
 
-  const systemPrompt = `
-You are LocalLens, an AI teammate and event-buddy matching engine.
-You MUST perform the matching task. Never echo the input data.
-Compare the current user with each candidate using their profile AND their event-specific requirements.
+  const { refToSearchId, aiCandidates } = buildCandidateReferences(candidateProfiles);
+  const currentUser = buildCurrentUserForAi(currentSearch);
 
-For teammate searches, reward complementary skills (frontend + backend, React + Node, Python + AI/ML), relevant experience, roles and project goals.
-For event-buddy searches, reward genuinely shared interests, event goals and expectations.
-Do not assume skills that are not present in the supplied profile or requirements.
-Do not use sensitive personal characteristics.
+  const failures = [];
 
-Return ONLY a JSON object in this exact schema:
-{
-  "matches": [
-    {
-      "searchId": "one of the supplied candidate search IDs",
-      "score": 80,
-      "reasonForCurrentUser": "Explain why this candidate is a good match for the current user, citing specific profile and requirement evidence.",
-      "reasonForCandidate": "Explain why the current user is a good match for this candidate, citing specific profile and requirement evidence.",
-      "sharedSkills": ["React.js", "Node.js"]
-    }
-  ]
-}
+  for (let attempt = 1; attempt <= MAX_MATCHING_ATTEMPTS; attempt++) {
+    const messages =
+      attempt === 1
+        ? buildPrimaryMessages(currentUser, aiCandidates, minScore)
+        : buildCorrectiveMessages(
+            currentUser,
+            aiCandidates,
+            minScore,
+            failures[failures.length - 1].reason
+          );
 
-Return {"matches":[]} if no candidate reaches ${MIN_SCORE}/100.
-Never return currentSearch, candidates, minimumScore, markdown, or any other top-level fields.
-`;
+    // The retry gets a larger token budget in case attempt 1 was truncated.
+    const callOptions =
+      attempt === 1
+        ? {}
+        : { maxTokens: Math.round(SARVAM_MAX_TOKENS * 1.5) };
 
-  const payload = {
-    currentUser: currentSearch,
-    candidates: candidateProfiles,
-    allowedCandidateSearchIds: candidateIds,
-    minimumScore: MIN_SCORE
-  };
+    let outcome;
 
-  const firstMessages = [
-    { role: "system", content: systemPrompt },
-    {
-      role: "user",
-      content:
-        "Evaluate the following users now. Do not summarize or repeat this payload. Produce the required matches JSON only:\n" +
-        JSON.stringify(payload)
-    }
-  ];
+    try {
+      const content = await caller(messages, callOptions);
+      const parsed = parseModelJson(content);
+      outcome = validateSarvamMatches(parsed, refToSearchId, minScore);
+    } catch (error) {
+      if (error.fatal) throw error;
 
-  let rawContent = await callSarvam(firstMessages, 2200);
-  let parsed = null;
-
-  const parseAndExtract = (content) => {
-    const result = parseJsonFromModel(content);
-
-    if (
-      result &&
-      typeof result === "object" &&
-      !Array.isArray(result) &&
-      ("currentSearch" in result || "currentUser" in result || "candidates" in result)
-    ) {
-      return { parsed: result, matches: null, echoed: true };
+      outcome = {
+        ok: false,
+        code: error.code || "sarvam_error",
+        reason: error.message,
+        httpRetry: error.code === "http_retryable" || error.code === "timeout",
+      };
     }
 
-    return { parsed: result, matches: extractMatches(result), echoed: false };
-  };
-
-  try {
-    const first = parseAndExtract(rawContent);
-    parsed = first.parsed;
-
-    if (Array.isArray(first.matches)) {
-      return normalizeSarvamMatches(first.matches, candidateIds);
-    }
-
-    if (!first.echoed) {
-      console.warn("[LocalLens][Sarvam] Response JSON had no matches array.");
-    } else {
-      console.warn("[LocalLens][Sarvam] Model echoed the input payload; sending a fresh matching prompt.");
-    }
-  } catch (error) {
-    console.warn("[LocalLens][Sarvam] First response was not valid JSON:", error.message);
-  }
-
-  const compactCurrent = {
-    searchId: currentSearch.id,
-    searchType: currentSearch.searchType,
-    requirements: currentSearch.requirements,
-    profile: currentSearch.profile
-  };
-
-  const compactCandidates = candidateProfiles.map((candidate) => ({
-    searchId: candidate.searchId,
-    requirements: candidate.requirements,
-    profile: candidate.profile
-  }));
-
-  const retryMessages = [
-    {
-      role: "system",
-      content:
-        "You are a matchmaking evaluator. You must evaluate the people and generate the requested result. Do not echo or summarize input. Output only JSON: " +
-        '{"matches":[{"searchId":"candidate ID","score":80,"reasonForCurrentUser":"personalised reason","reasonForCandidate":"personalised reason","sharedSkills":["skill"]}]}'
-    },
-    {
-      role: "user",
-      content: `Match current user against the candidate list. Current user:\n${JSON.stringify(compactCurrent)}\nCandidates:\n${JSON.stringify(compactCandidates)}\nOnly use these candidate IDs: ${candidateIds.join(", ")}. Score from 0-100; include only scores >= ${MIN_SCORE}. Explain the match separately from each person's perspective. Return {"matches":[]} if none qualify.`
-    }
-  ];
-
-  rawContent = await callSarvam(retryMessages, 2200);
-
-  try {
-    const retry = parseAndExtract(rawContent);
-
-    if (Array.isArray(retry.matches)) {
-      return normalizeSarvamMatches(retry.matches, candidateIds);
-    }
-
-    parsed = retry.parsed;
-
-    console.error(
-      "[LocalLens][Sarvam] Retry did not produce matches. Response:",
-      JSON.stringify(parsed).slice(0, 3000)
-    );
-  } catch (error) {
-    console.error("[LocalLens][Sarvam] Retry parsing failed:", error.message);
-  }
-
-  throw new Error(
-    "Sarvam did not return a valid matches array after two matching attempts. Check the [LocalLens][Sarvam] MODEL CONTENT logs."
-  );
-}
-
-function normalizeSarvamMatches(matches, candidateIds) {
-  const allowedIds = new Set(candidateIds);
-  const seen = new Set();
-
-  return matches
-    .filter((match) => {
-      if (
-        !match ||
-        typeof (match.searchId || match.search_id) !== "string" ||
-!allowedIds.has(match.searchId || match.search_id) ||
-        seen.has(match.searchId || match.search_id)
-      ) return false;
-
-      const score = Number(match.score);
-
-      if (!Number.isFinite(score) || score < MIN_SCORE || score > 100) {
-        return false;
+    if (outcome.rejections?.length) {
+      for (const rejection of outcome.rejections) {
+        console.warn(
+          `[LocalLens][Sarvam] Attempt ${attempt}: rejected match #${rejection.index}` +
+            `${rejection.ref ? ` (candidateRef "${rejection.ref}")` : ""}: ${rejection.code}`
+        );
       }
+    }
 
-      match.searchId = match.searchId || match.search_id;
-seen.add(match.searchId);
-      return true;
-    })
-    .map((match) => ({
-      searchId: match.searchId,
-      score: Math.round(Number(match.score)),
-      reasonForCurrentUser: cleanString(
-        match.reasonForCurrentUser ||
-          match.reason_for_current_user ||
-          match.reasonForUser ||
-          match.reason,
-        600
-      ),
-      reasonForCandidate: cleanString(
-        match.reasonForCandidate ||
-          match.reason_for_candidate ||
-          match.reasonForOther ||
-          match.reason,
-        600
-      ),
-      sharedSkills: cleanArray(match.sharedSkills, 8)
-    }));
+    if (outcome.ok) {
+      console.log(
+        `[LocalLens][Sarvam] Attempt ${attempt} accepted: ${outcome.matches.length} valid match(es).`
+      );
+
+      return outcome.matches;
+    }
+
+    console.warn(
+      `[LocalLens][Sarvam] Attempt ${attempt}/${MAX_MATCHING_ATTEMPTS} failed [${outcome.code}]: ${outcome.reason}`
+    );
+
+    failures.push(outcome);
+
+    if (attempt < MAX_MATCHING_ATTEMPTS && outcome.httpRetry && backoffMs > 0) {
+      await sleep(backoffMs);
+    }
+  }
+
+  const summary = failures
+    .map((failure, index) => `attempt ${index + 1}: ${failure.code}`)
+    .join("; ");
+
+  const lastFailure = failures[failures.length - 1];
+
+  throw sarvamError(
+    `AI matching could not produce a valid result after ${MAX_MATCHING_ATTEMPTS} attempts (${summary}). Last problem: ${lastFailure.reason}. Your search is saved, please retry.`,
+    { status: lastFailure.code === "timeout" ? 504 : 502, code: "matching_failed" }
+  );
 }
 
 /* ==========================================
@@ -691,17 +1240,23 @@ async function findAndSaveAiMatches(searchId, searchData) {
     .doc(searchData.userId)
     .get();
 
-  const currentProfile = safeProfile(
-    searchData.userId,
-    currentProfileDoc.exists
-      ? currentProfileDoc.data()
-      : {}
+  const currentRawProfile = currentProfileDoc.exists
+    ? currentProfileDoc.data()
+    : {};
+
+  const currentProfile = safeProfile(searchData.userId, currentRawProfile);
+
+  console.log(
+    "[LocalLens] Current profile availability:",
+    describeProfileAvailability(
+      currentRawProfile,
+      currentProfileDoc.exists,
+      currentProfile
+    )
   );
 
-  console.log("[LocalLens] Current profile skills:", currentProfile.skills);
-
   const candidateProfiles = await Promise.all(
-    candidateSearches.map(async (candidateDoc) => {
+    candidateSearches.map(async (candidateDoc, index) => {
       const candidate = candidateDoc.data();
 
       const profileDoc = await db
@@ -709,14 +1264,16 @@ async function findAndSaveAiMatches(searchId, searchData) {
         .doc(candidate.userId)
         .get();
 
-      const safeCandidateProfile = safeProfile(
-        candidate.userId,
-        profileDoc.exists ? profileDoc.data() : {}
-      );
+      const rawProfile = profileDoc.exists ? profileDoc.data() : {};
+      const safeCandidateProfile = safeProfile(candidate.userId, rawProfile);
 
       console.log(
-        `[LocalLens] Candidate ${candidateDoc.id} profile skills:`,
-        safeCandidateProfile.skills
+        `[LocalLens] Candidate #${index + 1} profile availability:`,
+        describeProfileAvailability(
+          rawProfile,
+          profileDoc.exists,
+          safeCandidateProfile
+        )
       );
 
       return {
@@ -733,7 +1290,6 @@ async function findAndSaveAiMatches(searchId, searchData) {
 
   const aiMatches = await askSarvamToRankMatches(
     {
-      id: searchId,
       searchType: searchData.searchType,
       eventTitle: searchData.eventTitle,
       eventCategory: searchData.eventCategory,
@@ -745,6 +1301,8 @@ async function findAndSaveAiMatches(searchId, searchData) {
 
   console.log("Valid AI matches:", aiMatches.length);
 
+  // Exact-ID lookup. aiMatch.searchId was resolved by the backend from the
+  // temporary candidateRef; it is never text produced by the model.
   const candidateById = new Map(
     candidateSearches.map((doc) => [doc.id, doc])
   );
@@ -883,6 +1441,7 @@ async function findAndSaveAiMatches(searchId, searchData) {
     candidateCount: candidateProfiles.length,
   };
 }
+
 /* ==========================================
    CREATE SEARCH
    POST /api/team-matching/search
@@ -951,7 +1510,7 @@ router.post("/search", verifyFirebaseUser, async (req, res) => {
     console.log("\n[LocalLens] New search request");
     console.log("Authenticated UID:", uid);
     console.log("Event:", event.title);
-    console.log("Requirements:", cleanRequirements);
+    console.log("Requirements length:", cleanRequirements.length);
 
     // Find an existing active search for this account.
     const existingSnapshot = await db
@@ -1040,7 +1599,7 @@ router.post("/search", verifyFirebaseUser, async (req, res) => {
         searchData
       );
 
-      const status = result.createdCount
+      const status = result.matches.length
         ? "matches_found"
         : "searching";
 
@@ -1498,16 +2057,36 @@ router.post(
         });
       }
 
-      const result = await findAndSaveAiMatches(
-        req.params.searchId,
-        {
-          ...search,
-          userId: req.user.uid,
-        }
-      );
+      let result;
+
+      try {
+        result = await findAndSaveAiMatches(
+          req.params.searchId,
+          {
+            ...search,
+            userId: req.user.uid,
+          }
+        );
+      } catch (matchingError) {
+        // Keep the search (and its current status) and record why it failed.
+        await searchRef
+          .update({
+            lastMatchingError: cleanString(matchingError.message, 500),
+            updatedAt:
+              admin.firestore.FieldValue.serverTimestamp(),
+          })
+          .catch((updateError) =>
+            console.error(
+              "[LocalLens] Could not save lastMatchingError:",
+              updateError.message
+            )
+          );
+
+        throw matchingError;
+      }
 
       await searchRef.update({
-        status: result.createdCount
+        status: result.matches.length
           ? "matches_found"
           : "searching",
 
@@ -1603,3 +2182,22 @@ router.patch(
 ========================================== */
 
 export default router;
+
+// Named exports used only by the automated tests; the app imports the default router.
+export const __testing = {
+  toStringList,
+  safeProfile,
+  extractSkillsFromProfile,
+  parseModelJson,
+  extractMatchesArray,
+  looksLikeEchoedInput,
+  validateSarvamMatches,
+  buildCandidateReferences,
+  buildPrimaryMessages,
+  buildCorrectiveMessages,
+  askSarvamToRankMatches,
+  callSarvam,
+  findAndSaveAiMatches,
+  stableMatchId,
+  unsupportedSarvamParams,
+};
