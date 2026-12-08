@@ -1,0 +1,649 @@
+/* ================================================================ */
+/* MEET THE TEAM — "the film"                                        */
+/* Same lens idea as Our Story, seen from the other side: the team   */
+/* is a strip of film. Five exposures develop one by one, a slate    */
+/* claps shut, and hovering a frame pulls focus onto that person.    */
+/* Same palette: page theme variables + brand navy / amber / cream.  */
+/* ================================================================ */
+
+.mt-section {
+  --mt-navy: #202943;
+  --mt-amber: #e5a15d;
+  --mt-cream: #f8f2e9;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 115px 7%;
+  background: var(--page-bg);
+  color: var(--text-primary);
+}
+
+/* pause every loop while the section is off-screen */
+.mt-section:not(.is-live) *,
+.mt-section:not(.is-live) *::before,
+.mt-section:not(.is-live) *::after {
+  animation-play-state: paused !important;
+}
+
+.mt-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+/* ---------------------------------------------------------------- */
+/* BACKGROUND                                                       */
+/* ---------------------------------------------------------------- */
+
+.mt-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* light leak, like a bright edge on a roll of film */
+.mt-leak {
+  position: absolute;
+  left: -220px;
+  bottom: 4%;
+  width: 640px;
+  height: 640px;
+  background: radial-gradient(circle, rgba(196, 123, 54, 0.12), transparent 70%);
+  border-radius: 50%;
+  animation: mt-drift 22s ease-in-out infinite alternate;
+}
+
+@keyframes mt-drift {
+  to {
+    transform: translate(70px, -50px) scale(1.1);
+  }
+}
+
+/* ---- aperture ---- */
+
+.mt-ap {
+  fill: none;
+  overflow: visible;
+}
+
+.mt-ap-bg {
+  position: absolute;
+  top: -150px;
+  right: -260px;
+  width: 780px;
+  height: 780px;
+  --ap-line: var(--border-color);
+  --ap-accent: var(--orange);
+  opacity: 0.8;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  animation: mt-focus-breathe 12s ease-in-out infinite alternate;
+}
+
+@keyframes mt-focus-breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+
+.mt-ap-line {
+  stroke: var(--ap-line);
+  stroke-width: 1;
+}
+
+.mt-ap-fine {
+  stroke: var(--ap-line);
+  stroke-width: 5;
+  stroke-dasharray: 1.2 8.748;
+}
+
+.mt-ap-major {
+  stroke: var(--ap-accent);
+  stroke-width: 9;
+  stroke-dasharray: 2.4 47.34;
+  opacity: 0.55;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mt-spin 240s linear infinite;
+}
+
+.mt-ap-blades {
+  stroke: var(--ap-line);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mt-spin 180s linear infinite reverse;
+}
+
+.mt-ap-blades polygon,
+.mt-ap-blades path {
+  fill: none;
+}
+
+@keyframes mt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* HEADER                                                           */
+/* ---------------------------------------------------------------- */
+
+.mt-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  align-items: end;
+  gap: 56px;
+  margin-bottom: 72px;
+}
+
+.mt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.mt-eyebrow-icon {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  color: var(--orange);
+  background: var(--soft-accent);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+}
+
+.mt-head h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: clamp(38px, 5.2vw, 70px);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -2.8px;
+}
+
+.mt-head h2 span {
+  color: var(--orange);
+}
+
+.mt-head-main > p {
+  max-width: 560px;
+  margin: 22px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+/* ---- the slate ---- */
+
+.mt-slate {
+  width: 100%;
+  max-width: 340px;
+  justify-self: end;
+}
+
+.mt-slate-clap {
+  height: 26px;
+  margin-bottom: 3px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--mt-navy) 0 14px,
+    var(--mt-cream) 14px 28px
+  );
+  border: 1px solid rgba(32, 41, 67, 0.4);
+  border-radius: 7px 7px 3px 3px;
+  transform-origin: 8px 100%;
+  transform: rotate(-13deg);
+}
+
+.mt-slate.is-in .mt-slate-clap {
+  animation: mt-clap 0.45s cubic-bezier(0.6, 0, 0.9, 0.4) 0.35s both;
+}
+
+@keyframes mt-clap {
+  from {
+    transform: rotate(-13deg);
+  }
+  to {
+    transform: rotate(0);
+  }
+}
+
+.mt-slate-body {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px 4px 14px 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mt-slate-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 20px;
+}
+
+.mt-slate-row + .mt-slate-row {
+  border-top: 1px dashed var(--border-color);
+}
+
+.mt-slate-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--orange);
+  background: var(--soft-accent);
+  border-radius: 10px;
+}
+
+.mt-slate-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mt-slate-label {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mt-slate-row strong {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 900;
+}
+
+/* ---------------------------------------------------------------- */
+/* THE FILM                                                         */
+/* ---------------------------------------------------------------- */
+
+.mt-film {
+  overflow: hidden;
+  background: var(--mt-navy);
+  border: 1px solid rgba(248, 242, 233, 0.1);
+  border-radius: 22px;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.14);
+}
+
+.mt-scroll {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(229, 161, 93, 0.5) transparent;
+}
+
+.mt-reel {
+  min-width: 100%;
+}
+
+/* sprocket holes, lit from behind */
+.mt-perf {
+  height: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='26'%3E%3Crect x='8' y='8' width='14' height='10' rx='2.5' fill='%23f8f2e9' fill-opacity='.16'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 30px 26px;
+}
+
+.mt-frames {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 4px 22px 14px;
+  list-style: none;
+}
+
+.mt-frame {
+  min-width: 0;
+  scroll-snap-align: start;
+  transition:
+    opacity 0.4s ease,
+    filter 0.4s ease;
+}
+
+/* hovering a frame pulls focus onto it; the rest soften */
+@media (hover: hover) {
+  .mt-frames:hover .mt-frame:not(:hover) {
+    opacity: 0.55;
+    filter: blur(1.5px) saturate(0.6);
+  }
+}
+
+/* ---- the exposure ---- */
+
+.mt-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--tone);
+  border-radius: 8px;
+
+  /* undeveloped until the film scrolls into view */
+  filter: grayscale(1) brightness(0.5) blur(9px);
+  transition: filter 1.7s ease;
+  transition-delay: calc(var(--i) * 0.18s + 0.7s);
+}
+
+.mt-film.is-in .mt-photo {
+  filter: none;
+}
+
+/* focus rings + a soft highlight on the glass */
+.mt-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.3), transparent 55%),
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      transparent 0 24px,
+      rgba(32, 41, 67, 0.07) 24px 25px
+    );
+}
+
+.mt-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(32, 41, 67, 0.16), transparent 45%);
+}
+
+.mt-initials {
+  position: relative;
+  z-index: 1;
+  color: var(--mt-navy);
+  font-size: clamp(46px, 5vw, 68px);
+  font-weight: 900;
+  letter-spacing: -3px;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* autofocus square: locks on when the frame is hovered */
+.mt-focus {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: 58%;
+  aspect-ratio: 1;
+  border: 1.5px solid rgba(32, 41, 67, 0.6);
+  border-radius: 5px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1.3);
+  transition:
+    opacity 0.35s ease,
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* viewfinder corners */
+.mt-brackets {
+  --b: rgba(32, 41, 67, 0.6);
+  position: absolute;
+  z-index: 1;
+  inset: 10px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / 14px 2px,
+    linear-gradient(var(--b), var(--b)) 0 0 / 2px 14px,
+    linear-gradient(var(--b), var(--b)) 100% 0 / 14px 2px,
+    linear-gradient(var(--b), var(--b)) 100% 0 / 2px 14px,
+    linear-gradient(var(--b), var(--b)) 0 100% / 14px 2px,
+    linear-gradient(var(--b), var(--b)) 0 100% / 2px 14px,
+    linear-gradient(var(--b), var(--b)) 100% 100% / 14px 2px,
+    linear-gradient(var(--b), var(--b)) 100% 100% / 2px 14px;
+  background-repeat: no-repeat;
+  transition: inset 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mt-frame-no {
+  position: absolute;
+  z-index: 1;
+  left: 20px;
+  bottom: 18px;
+  color: rgba(32, 41, 67, 0.7);
+  font-size: 11px;
+  font-weight: 900;
+}
+
+@media (hover: hover) {
+  .mt-frame:hover .mt-focus {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .mt-frame:hover .mt-brackets {
+    inset: 18px;
+  }
+
+  .mt-frame:hover .mt-initials {
+    transform: scale(1.06);
+  }
+}
+
+/* ---- caption on the film ---- */
+
+.mt-caption {
+  padding: 14px 4px 4px;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  transition-delay: calc(var(--i) * 0.18s + 1.4s);
+}
+
+.mt-film.is-in .mt-caption {
+  opacity: 1;
+}
+
+.mt-role {
+  color: var(--mt-amber);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.mt-caption h3 {
+  margin: 7px 0 5px;
+  color: var(--mt-cream);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mt-caption p {
+  margin: 0;
+  color: rgba(248, 242, 233, 0.6);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+/* ---------------------------------------------------------------- */
+/* CLOSING                                                          */
+/* ---------------------------------------------------------------- */
+
+.mt-closing {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 64px;
+  padding: 30px 36px;
+  overflow: hidden;
+  background: var(--mt-navy);
+  border: 1px solid rgba(248, 242, 233, 0.1);
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.13);
+}
+
+.mt-ap-closing {
+  position: absolute;
+  z-index: -1;
+  right: -70px;
+  top: 50%;
+  width: 280px;
+  height: 280px;
+  margin-top: -140px;
+  --ap-line: rgba(248, 242, 233, 0.16);
+  --ap-accent: #e5a15d;
+}
+
+.mt-closing-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 51px;
+  height: 51px;
+  color: var(--mt-navy);
+  background: var(--mt-amber);
+  border-radius: 14px;
+}
+
+.mt-closing-text {
+  position: relative;
+  z-index: 1;
+}
+
+.mt-closing-text > span {
+  color: var(--mt-amber);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.mt-closing h3 {
+  max-width: 560px;
+  margin: 8px 0 0;
+  color: var(--mt-cream);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+/* ---------------------------------------------------------------- */
+/* TABLET: the film becomes a strip you swipe                       */
+/* ---------------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .mt-section {
+    padding: 90px 5%;
+  }
+
+  .mt-head {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    margin-bottom: 56px;
+  }
+
+  .mt-slate {
+    justify-self: start;
+  }
+
+  .mt-reel {
+    width: max-content;
+  }
+
+  .mt-frames {
+    grid-template-columns: repeat(5, 210px);
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* MOBILE                                                           */
+/* ---------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .mt-section {
+    padding: 75px 6%;
+  }
+
+  .mt-ap-bg {
+    top: -100px;
+    right: -320px;
+    opacity: 0.6;
+  }
+
+  .mt-head h2 {
+    font-size: 37px;
+    letter-spacing: -1.8px;
+  }
+
+  .mt-head-main > p {
+    font-size: 13px;
+  }
+
+  .mt-frames {
+    grid-template-columns: repeat(5, 190px);
+    padding: 4px 16px 14px;
+  }
+
+  .mt-closing {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 48px;
+    padding: 26px;
+  }
+
+  .mt-closing h3 {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mt-head h2 {
+    font-size: 32px;
+  }
+
+  .mt-frames {
+    grid-template-columns: repeat(5, 172px);
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* REDUCED MOTION: finished scene, nothing moving                   */
+/* ---------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mt-section *,
+  .mt-section *::before,
+  .mt-section *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .mt-slate-clap {
+    transform: none;
+  }
+
+  .mt-photo {
+    filter: none;
+  }
+
+  .mt-caption {
+    opacity: 1;
+  }
+
+  .mt-frames:hover .mt-frame:not(:hover) {
+    filter: none;
+  }
+}

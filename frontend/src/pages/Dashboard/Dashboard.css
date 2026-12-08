@@ -1,0 +1,359 @@
+
+/* =========================================
+   LOCALLENS - DASHBOARD
+   Navy / Cream / Burnt Orange
+========================================= */
+
+.dashboard-layout {
+  min-height: 100vh;
+  background: var(--page-bg);
+  color: var(--text-primary);
+}
+
+.dashboard-content {
+  min-width: 0;
+}
+
+/* =========================================
+   TOP ACTION BAR
+========================================= */
+
+.dashboard-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  margin-left: 82px;
+  padding: 15px 34px;
+  min-height: 76px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+
+  background: var(--nav-bg);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(16px);
+}
+
+.dashboard-topbar-copy span {
+  color: var(--orange);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.dashboard-topbar-copy p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.dashboard-host-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  padding: 12px 19px;
+  border-radius: 12px;
+
+  background: var(--orange);
+  color: #fffdf9 !important;
+  text-decoration: none;
+
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+
+  box-shadow: 0 7px 20px rgba(196, 123, 54, 0.18);
+  transition: 0.25s ease;
+}
+
+.dashboard-host-button:hover {
+  background: var(--orange-light);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(196, 123, 54, 0.25);
+}
+
+/* =========================================
+   EXTRA SECTIONS
+========================================= */
+
+.dashboard-extra-section {
+  margin-left: 82px;
+  padding: 34px 32px 12px;
+  max-width: 1600px;
+}
+
+.dashboard-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.dashboard-eyebrow {
+  display: block;
+  margin-bottom: 10px;
+
+  color: var(--orange);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1.6px;
+}
+
+.dashboard-section-heading h2 {
+  margin: 0;
+
+  color: var(--text-primary);
+  font-size: clamp(22px, 2.2vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.dashboard-section-heading p {
+  margin: 9px 0 0;
+  max-width: 600px;
+
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   SHORTCUT CARDS
+========================================= */
+
+.dashboard-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.dashboard-shortcut-card {
+  min-height: 260px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  padding: 25px;
+
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.dashboard-shortcut-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
+}
+
+.dashboard-shortcut-icon,
+.dashboard-highlight-icon {
+  width: 47px;
+  height: 47px;
+
+  display: grid;
+  place-items: center;
+
+  margin-bottom: 22px;
+  border-radius: 14px;
+
+  background: var(--soft-accent);
+  color: var(--orange);
+}
+
+.dashboard-shortcut-card .dashboard-eyebrow {
+  margin-bottom: 8px;
+}
+
+.dashboard-shortcut-card h3 {
+  margin: 0;
+
+  color: var(--text-primary);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.dashboard-shortcut-card p {
+  margin: 10px 0 20px;
+
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.dashboard-shortcut-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-top: auto;
+
+  color: var(--orange) !important;
+  text-decoration: none;
+
+  font-size: 13px;
+  font-weight: 800;
+
+  transition: gap 0.2s ease;
+}
+
+.dashboard-shortcut-link:hover {
+  gap: 13px;
+}
+
+/* =========================================
+   HIGHLIGHTS
+========================================= */
+
+.dashboard-highlights {
+  padding-top: 42px;
+  padding-bottom: 35px;
+}
+
+.dashboard-highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dashboard-highlight-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+
+  padding: 21px;
+
+  border: 1px solid var(--border-color);
+  border-radius: 17px;
+
+  background: var(--card-bg);
+}
+
+.dashboard-highlight-icon {
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  margin: 0;
+}
+
+.dashboard-highlight-card h3 {
+  margin: 2px 0 6px;
+
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.dashboard-highlight-card p {
+  margin: 0;
+
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.dashboard-page-footer {
+  margin-left: 82px;
+  margin-top: 15px;
+  padding: 22px 32px 27px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  border-top: 1px solid var(--border-color);
+
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.dashboard-page-footer i {
+  padding: 0 5px;
+  color: var(--orange);
+  font-style: normal;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1000px) {
+  .dashboard-shortcut-grid,
+  .dashboard-highlight-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-topbar {
+    margin-left: 0;
+    padding: 13px 17px;
+    min-height: 68px;
+  }
+
+  .dashboard-topbar-copy p {
+    max-width: 190px;
+    line-height: 1.5;
+  }
+
+  .dashboard-host-button {
+    padding: 11px 13px;
+    font-size: 12px;
+  }
+
+  .dashboard-host-button svg:last-child {
+    display: none;
+  }
+
+  .dashboard-extra-section {
+    margin-left: 0;
+    padding: 28px 17px 10px;
+  }
+
+  .dashboard-shortcut-grid,
+  .dashboard-highlight-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-shortcut-card {
+    min-height: 230px;
+  }
+
+  .dashboard-page-footer {
+    margin-left: 0;
+    padding: 20px 17px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-topbar-copy span {
+    font-size: 9px;
+  }
+
+  .dashboard-topbar-copy p {
+    font-size: 10px;
+    max-width: 150px;
+  }
+
+  .dashboard-host-button {
+    gap: 6px;
+    padding: 10px;
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,1227 @@
+/* =========================================
+   LOCALLENS — PROBLEM SECTION
+   NAVY • CREAM • BURNT ORANGE
+   Every animation here acts out the problem it sits next to:
+   - background: events drift past, out of reach
+   - 01 scattered: platforms drift apart, event chips fly off everywhere
+   - 02 missed: time sweeps the calendar, events slip past one by one
+   - 03 details: a search that never returns anything complete
+   - heading: "finding out?" arrives like a weak signal
+   - footer: "luck." gets struck out
+========================================= */
+
+.problem-section {
+  position: relative;
+  width: 100%;
+  padding: 115px 7% 105px;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--text-primary);
+  background: var(--hero-bg);
+}
+
+.problem-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.problem-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--grid-color) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+  background-size: 65px 65px;
+  opacity: 0.4;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 20%,
+    black 80%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 20%,
+    black 80%,
+    transparent
+  );
+}
+
+.problem-glow {
+  position: absolute;
+  width: 430px;
+  height: 430px;
+  border-radius: 50%;
+  filter: blur(110px);
+}
+
+.problem-glow-one {
+  top: 5%;
+  left: -250px;
+  background: rgba(196, 123, 54, 0.12);
+}
+
+.problem-glow-two {
+  right: -240px;
+  bottom: 0;
+  background: rgba(32, 41, 67, 0.08);
+}
+
+[data-theme="dark"] .problem-glow-one {
+  background: rgba(229, 161, 93, 0.1);
+}
+
+[data-theme="dark"] .problem-glow-two {
+  background: rgba(155, 170, 203, 0.08);
+}
+
+.problem-background-decoration {
+  position: absolute;
+  top: 10%;
+  right: -55px;
+  color: var(--orange);
+  opacity: 0.035;
+  transform: rotate(-15deg);
+}
+
+/* ---------- Events passing by ---------- */
+
+.problem-drift {
+  position: absolute;
+  inset: 0;
+}
+
+.problem-ghost {
+  position: absolute;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-muted);
+  background: var(--card-bg);
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+  opacity: 0;
+  filter: blur(var(--b, 0px));
+  animation: problemGhostDrift var(--dur, 50s) linear infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+
+.problem-ghost i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+  opacity: 0.7;
+}
+
+.problem-ghost:nth-child(even) {
+  animation-direction: reverse;
+}
+
+@keyframes problemGhostDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(-24vw, 0, 0) scale(var(--s, 1));
+  }
+
+  14% {
+    opacity: 0.42;
+  }
+
+  86% {
+    opacity: 0.42;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(112vw, 0, 0) scale(var(--s, 1));
+  }
+}
+
+/* =========================================
+   CONTAINER
+========================================= */
+
+.problem-container {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+/* =========================================
+   HEADING
+========================================= */
+
+.problem-heading {
+  max-width: 800px;
+  margin: 0 auto 65px;
+  text-align: center;
+}
+
+.problem-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin-bottom: 25px;
+  color: var(--orange);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2.2px;
+}
+
+.problem-eyebrow-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--orange);
+  background: var(--card-bg);
+}
+
+/* the radio keeps broadcasting; nobody is listening */
+.problem-eyebrow-icon::before,
+.problem-eyebrow-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--orange);
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+  animation: problemSignal 3.4s ease-out infinite;
+}
+
+.problem-eyebrow-icon::after {
+  animation-delay: 1.2s;
+}
+
+@keyframes problemSignal {
+  0% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.problem-eyebrow-line {
+  width: 35px;
+  height: 1px;
+  background: var(--orange);
+  opacity: 0.65;
+}
+
+.problem-heading h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(38px, 5vw, 65px);
+  line-height: 1.15;
+  font-weight: 850;
+  letter-spacing: -2.8px;
+}
+
+[data-theme="dark"] .problem-heading h2 {
+  color: var(--text-primary);
+}
+
+.problem-heading h2 span {
+  color: var(--orange);
+}
+
+.problem-word {
+  display: inline-block;
+}
+
+.problem-heading > p {
+  max-width: 660px;
+  margin: 23px auto 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.95;
+}
+
+/* =========================================
+   PROBLEM CARDS
+========================================= */
+
+.problem-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.problem-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 445px;
+  padding: 27px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+  isolation: isolate;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.problem-card:hover {
+  border-color: rgba(196, 123, 54, 0.55);
+  box-shadow: var(--shadow-lg);
+}
+
+/* mini visuals only animate while their card is on screen */
+.problem-card[data-active="false"] .problem-mini-visual *,
+.problem-card[data-active="false"] .problem-mini-visual *::before,
+.problem-card[data-active="false"] .problem-mini-visual *::after {
+  animation-play-state: paused;
+}
+
+.problem-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.problem-number {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+
+.problem-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border-radius: 14px;
+  transition: transform 0.3s ease;
+}
+
+.problem-card:hover .problem-icon {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.problem-card-orange .problem-icon {
+  color: var(--orange);
+  background: var(--soft-accent);
+}
+
+.problem-card-navy .problem-icon {
+  color: var(--text-inverse);
+  background: var(--navy);
+}
+
+.problem-card-peach .problem-icon {
+  color: #98613b;
+  background: #f2dfc7;
+}
+
+/* =========================================
+   MINI VISUALS
+========================================= */
+
+.problem-mini-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 112px;
+  margin: 23px 0 20px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 15px;
+  background: var(--hero-bg);
+}
+
+/* ---------- 01 · Scattered ---------- */
+
+.problem-social-stack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.social-bubble {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  transition: transform 0.3s ease;
+  /* `translate` is separate from `transform`, so the hover tilt below still works */
+  animation: problemBubbleDrift 6s ease-in-out infinite;
+}
+
+.social-bubble svg {
+  position: relative;
+  z-index: 1;
+}
+
+.social-bubble:nth-child(1) {
+  --dx: -5px;
+  --dy: -4px;
+}
+
+.social-bubble:nth-child(2) {
+  --dx: 0px;
+  --dy: 5px;
+  animation-delay: -2s;
+}
+
+.social-bubble:nth-child(3) {
+  --dx: 5px;
+  --dy: -3px;
+  animation-delay: -4s;
+}
+
+@keyframes problemBubbleDrift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: var(--dx, 0px) var(--dy, -4px);
+  }
+}
+
+/* event chips thrown out in different directions, never landing anywhere */
+
+.social-ping {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 7px;
+  margin: -3.5px 0 0 -5px;
+  border-radius: 2px;
+  background: var(--orange);
+  opacity: 0;
+  animation: problemPing 3.6s ease-out infinite;
+  animation-delay: var(--pd, 0s);
+}
+
+.social-ping:nth-of-type(even) {
+  background: var(--navy);
+  opacity: 0;
+}
+
+[data-theme="dark"] .social-ping:nth-of-type(even) {
+  background: var(--text-primary);
+}
+
+@keyframes problemPing {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+
+  12% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 30px), var(--ty, -30px)) scale(1) rotate(24deg);
+  }
+}
+
+.problem-card:hover .social-bubble:nth-child(odd) {
+  transform: translateY(-5px) rotate(-5deg);
+}
+
+.problem-card:hover .social-bubble:nth-child(even) {
+  transform: translateY(5px) rotate(5deg);
+}
+
+.social-instagram {
+  color: #a44e68;
+  background: #f3e0df;
+}
+
+.social-whatsapp {
+  color: #368b66;
+  background: #e0eee2;
+}
+
+.social-web {
+  color: var(--navy);
+  background: #e5e5e9;
+}
+
+.social-more {
+  color: var(--text-muted);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+}
+
+/* ---------- 02 · Missed ---------- */
+
+.problem-calendar-visual {
+  width: 190px;
+}
+
+.calendar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 11px;
+  color: var(--orange);
+}
+
+.calendar-top span {
+  color: var(--text-muted);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.calendar-top-end {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.calendar-count {
+  color: var(--orange);
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-days,
+.calendar-dates {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  text-align: center;
+}
+
+.calendar-days {
+  margin-bottom: 6px;
+}
+
+.calendar-days span {
+  color: var(--text-muted);
+  font-size: 8px;
+  font-weight: 850;
+}
+
+.calendar-dates span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  justify-self: center;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 8px;
+  background: var(--card-bg);
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    opacity 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+/* "today" moving through the days */
+.calendar-dates span.calendar-now {
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+[data-theme="dark"] .calendar-dates span.calendar-now {
+  box-shadow: 0 0 0 2px var(--text-primary);
+}
+
+/* days that have passed */
+.calendar-dates span.calendar-past {
+  opacity: 0.45;
+}
+
+/* an event is happening: gentle pulse until time moves past it */
+.calendar-dates span.calendar-event {
+  color: var(--orange);
+  background: var(--soft-accent);
+}
+
+.calendar-dates span.calendar-event::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1px solid var(--orange);
+  border-radius: 8px;
+  opacity: 0;
+  animation: problemEventPulse 1.6s ease-out infinite;
+}
+
+@keyframes problemEventPulse {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.85);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* ...and then it is gone */
+.calendar-dates span.calendar-missed {
+  color: #fffdf9;
+  background: var(--orange);
+  box-shadow: 0 3px 9px rgba(196, 123, 54, 0.2);
+  animation: problemMissPop 0.55s ease-out;
+}
+
+@keyframes problemMissPop {
+  0% {
+    transform: scale(1);
+  }
+
+  35% {
+    transform: scale(1.28) rotate(-6deg);
+  }
+
+  60% {
+    transform: scale(0.92) rotate(3deg);
+  }
+
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* ---------- 03 · Details ---------- */
+
+.problem-search-visual {
+  width: 86%;
+}
+
+.search-window {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-muted);
+  background: var(--card-bg);
+  font-size: 9px;
+}
+
+.search-window svg {
+  flex-shrink: 0;
+  color: var(--orange);
+}
+
+.search-query {
+  min-height: 13px;
+  white-space: nowrap;
+}
+
+.search-window-cursor {
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--orange);
+  animation: problemCursor 1s steps(2) infinite;
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 8px;
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.search-result.is-shown {
+  opacity: var(--row-o, 0.9);
+  transform: none;
+}
+
+.search-result-1 {
+  --row-o: 0.95;
+}
+
+.search-result-2 {
+  --row-o: 0.8;
+  padding-left: 14px;
+}
+
+.search-result-3 {
+  --row-o: 0.65;
+  padding-left: 28px;
+}
+
+.search-result-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+/* a result that is still "loading" */
+.search-shimmer {
+  width: 34px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--border-color) 0 30%,
+    rgba(196, 123, 54, 0.55) 50%,
+    var(--border-color) 70% 100%
+  );
+  background-size: 200% 100%;
+  animation: problemShimmer 1s linear infinite;
+}
+
+/* ...which then resolves into something unusable */
+.search-result-status {
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 1px solid rgba(196, 123, 54, 0.4);
+  border-radius: 999px;
+  color: var(--orange);
+  font-size: 7px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  animation: problemStatusIn 0.35s ease-out;
+}
+
+@keyframes problemShimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes problemStatusIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes problemCursor {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+/* =========================================
+   CARD CONTENT
+========================================= */
+
+.problem-card-content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+}
+
+.problem-card-tag {
+  display: inline-block;
+  margin-bottom: 11px;
+  color: var(--orange);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.problem-card h3 {
+  margin: 0 0 11px;
+  color: var(--text-primary);
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 850;
+  letter-spacing: -0.7px;
+}
+
+.problem-card p {
+  max-width: 350px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+/* =========================================
+   CARD FOOTER
+========================================= */
+
+.problem-card-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-top: 17px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.problem-card-bottom > svg {
+  color: var(--orange);
+  transition: transform 0.3s ease;
+}
+
+.problem-card:hover .problem-card-bottom > svg {
+  transform: translate(3px, -3px);
+}
+
+.problem-card-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.problem-card-indicator span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 10px rgba(196, 123, 54, 0.35);
+  animation: problemGapPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes problemGapPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Decorative circles */
+
+.problem-card-decoration {
+  position: absolute;
+  z-index: -1;
+  right: -75px;
+  bottom: -95px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  opacity: 0.55;
+  transition: transform 0.5s ease;
+  pointer-events: none;
+}
+
+.problem-card-decoration::before,
+.problem-card-decoration::after {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+}
+
+.problem-card-decoration::after {
+  inset: 38px;
+}
+
+.problem-card:hover .problem-card-decoration {
+  transform: scale(1.25) rotate(20deg);
+}
+
+/* =========================================
+   BOTTOM TRANSITION
+========================================= */
+
+.problem-transition {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  margin-top: 40px;
+  padding: 25px 29px;
+  overflow: hidden;
+  border: 1px solid rgba(196, 123, 54, 0.24);
+  border-radius: 19px;
+  background: linear-gradient(
+    110deg,
+    rgba(242, 223, 199, 0.7),
+    rgba(248, 242, 233, 0.9)
+  );
+}
+
+[data-theme="dark"] .problem-transition {
+  background: linear-gradient(
+    110deg,
+    rgba(229, 161, 93, 0.1),
+    rgba(34, 43, 64, 0.9)
+  );
+}
+
+.problem-transition-icon {
+  display: grid;
+  place-items: center;
+  width: 51px;
+  height: 51px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  color: white;
+  background: var(--orange);
+  box-shadow: 0 8px 20px rgba(196, 123, 54, 0.22);
+  animation: problemSparkle 3s ease-in-out infinite;
+}
+
+.problem-transition-text {
+  flex: 1;
+}
+
+.problem-transition-text > span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--orange);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+
+.problem-transition-text h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: clamp(16px, 2vw, 22px);
+  line-height: 1.5;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+[data-theme="dark"] .problem-transition-text h3 {
+  color: var(--text-primary);
+}
+
+.problem-transition-text h3 span {
+  color: var(--orange);
+}
+
+/* "luck." gets struck out once the panel scrolls into view */
+.problem-luck {
+  position: relative;
+  display: inline-block;
+}
+
+.problem-luck-strike {
+  position: absolute;
+  top: 54%;
+  right: -3px;
+  left: -3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--navy);
+  transform-origin: left center;
+}
+
+[data-theme="dark"] .problem-luck-strike {
+  background: var(--text-primary);
+}
+
+.problem-transition-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--orange);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.problem-transition-action svg {
+  animation: problemArrowNudge 2.4s ease-in-out infinite;
+}
+
+@keyframes problemArrowNudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes problemSparkle {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+
+  50% {
+    transform: rotate(8deg) scale(1.06);
+  }
+}
+
+/* =========================================
+   DARK MODE REFINEMENTS
+========================================= */
+
+[data-theme="dark"] .problem-card {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="dark"] .problem-card:hover {
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme="dark"] .social-instagram {
+  color: #e7a2b4;
+  background: #483444;
+}
+
+[data-theme="dark"] .social-whatsapp {
+  color: #8bd4aa;
+  background: #28483e;
+}
+
+[data-theme="dark"] .social-web {
+  color: var(--text-primary);
+  background: #354057;
+}
+
+[data-theme="dark"] .calendar-dates span {
+  background: #303a50;
+}
+
+[data-theme="dark"] .calendar-dates span.calendar-event {
+  background: rgba(229, 161, 93, 0.16);
+}
+
+[data-theme="dark"] .calendar-dates span.calendar-missed {
+  color: #fffdf9;
+  background: var(--orange);
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1050px) {
+  .problem-section {
+    padding: 100px 5%;
+  }
+
+  .problem-cards {
+    gap: 15px;
+  }
+
+  .problem-card {
+    min-height: 455px;
+    padding: 21px;
+  }
+
+  .problem-card h3 {
+    font-size: 19px;
+  }
+
+  .problem-card p {
+    font-size: 11px;
+  }
+
+  .problem-search-visual {
+    width: 92%;
+  }
+}
+
+@media (max-width: 760px) {
+  .problem-section {
+    padding: 85px 6%;
+  }
+
+  .problem-heading {
+    margin-bottom: 43px;
+  }
+
+  .problem-heading h2 {
+    letter-spacing: -1.8px;
+  }
+
+  .problem-cards {
+    grid-template-columns: 1fr;
+    max-width: 530px;
+    margin: 0 auto;
+    gap: 17px;
+  }
+
+  .problem-card {
+    min-height: 390px;
+    padding: 24px;
+  }
+
+  .problem-mini-visual {
+    height: 105px;
+    margin: 19px 0;
+  }
+
+  .problem-card h3 {
+    font-size: 21px;
+  }
+
+  .problem-card p {
+    font-size: 12px;
+  }
+
+  .problem-transition {
+    padding: 22px;
+  }
+
+  .problem-transition-action {
+    display: none;
+  }
+
+  /* keep the background calm on small screens */
+  .problem-ghost:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .problem-section {
+    padding: 72px 5%;
+  }
+
+  .problem-eyebrow {
+    font-size: 9px;
+    letter-spacing: 1.7px;
+  }
+
+  .problem-heading h2 {
+    font-size: 36px;
+  }
+
+  .problem-heading > p {
+    font-size: 12px;
+    line-height: 1.85;
+  }
+
+  .problem-card {
+    min-height: 385px;
+    padding: 21px;
+    border-radius: 19px;
+  }
+
+  .problem-card h3 {
+    font-size: 20px;
+  }
+
+  .problem-card p {
+    font-size: 11px;
+  }
+
+  .problem-transition {
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .problem-transition-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+  }
+
+  .problem-transition-text h3 {
+    font-size: 15px;
+  }
+
+  .problem-background-decoration {
+    right: -100px;
+  }
+
+  .problem-ghost {
+    font-size: 9px;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .problem-section *,
+  .problem-section *::before,
+  .problem-section *::after {
+    animation: none !important;
+  }
+
+  .problem-ghost {
+    display: none;
+  }
+
+  .problem-card,
+  .problem-icon,
+  .problem-card-decoration,
+  .search-result,
+  .calendar-dates span {
+    transition: none !important;
+  }
+
+  .search-result {
+    opacity: var(--row-o, 0.9);
+    transform: none;
+  }
+}

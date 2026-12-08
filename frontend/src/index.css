@@ -1,0 +1,398 @@
+
+/* ============================================
+   LOCALLENS — GLOBAL DESIGN SYSTEM
+   Navy • Warm Cream • Burnt Orange
+============================================ */
+
+/* Google Fonts */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+/* ============================================
+   LIGHT THEME
+============================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Brand palette */
+  --navy: #202943;
+  --navy-light: #303c59;
+  --cream: #f8f2e9;
+  --orange: #c47b36;
+  --orange-light: #d99653;
+  --peach: #f2dfc7;
+
+  /* Backgrounds */
+  --hero-bg: #f8f2e9;
+  --page-bg: #f8f2e9;
+  --card-bg: #fffdf9;
+  --nav-bg: rgba(255, 253, 249, 0.94);
+  --strip-bg: rgba(248, 242, 233, 0.9);
+
+  /* Typography */
+  --text-primary: #202943;
+  --text-secondary: #77736f;
+  --text-muted: #999187;
+  --text-inverse: #fffdf9;
+
+  /* Accent compatibility variables */
+  --pink-primary: #c47b36;
+  --blue-primary: #202943;
+
+  /* Borders and surfaces */
+  --border-color: #e9dfd1;
+  --nav-border: #e9e2d8;
+  --soft-accent: #f7ead9;
+  --outline-color: #b9aa98;
+  --grid-color: rgba(128, 104, 76, 0.09);
+
+  /* Effects */
+  --shadow-sm: 0 4px 14px rgba(32, 41, 67, 0.05);
+  --shadow-md: 0 10px 30px rgba(32, 41, 67, 0.08);
+  --shadow-lg: 0 20px 55px rgba(32, 41, 67, 0.12);
+
+  /* Gradients */
+  --brand-gradient: linear-gradient(
+    110deg,
+    #c47b36,
+    #d99653,
+    #202943
+  );
+
+  --brand-gradient-reverse: linear-gradient(
+    110deg,
+    #202943,
+    #c47b36
+  );
+
+  /* Layout */
+  --container-width: 1320px;
+  --navbar-height: 76px;
+
+  /* Typography */
+  --font-primary: "Plus Jakarta Sans", sans-serif;
+  --font-secondary: "DM Sans", sans-serif;
+}
+
+/* ============================================
+   DARK THEME
+============================================ */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Brand palette */
+  --navy: #f5eadb;
+  --navy-light: #e5d7c5;
+  --cream: #202943;
+  --orange: #e5a15d;
+  --orange-light: #f0b878;
+  --peach: #44372d;
+
+  /* Backgrounds */
+  --hero-bg: #171d2d;
+  --page-bg: #171d2d;
+  --card-bg: #222b40;
+  --nav-bg: rgba(29, 37, 56, 0.96);
+  --strip-bg: rgba(29, 37, 56, 0.95);
+
+  /* Typography */
+  --text-primary: #f5eadb;
+  --text-secondary: #c0b9af;
+  --text-muted: #98958f;
+  --text-inverse: #202943;
+
+  /* Accent compatibility variables */
+  --pink-primary: #e5a15d;
+  --blue-primary: #9baacb;
+
+  /* Borders and surfaces */
+  --border-color: #354057;
+  --nav-border: #354057;
+  --soft-accent: #343447;
+  --outline-color: #777d8d;
+  --grid-color: rgba(220, 205, 184, 0.07);
+
+  /* Effects */
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.12);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.18);
+  --shadow-lg: 0 20px 55px rgba(0, 0, 0, 0.25);
+
+  /* Gradients */
+  --brand-gradient: linear-gradient(
+    110deg,
+    #e5a15d,
+    #f0b878,
+    #9baacb
+  );
+
+  --brand-gradient-reverse: linear-gradient(
+    110deg,
+    #9baacb,
+    #e5a15d
+  );
+}
+
+/* ============================================
+   GLOBAL RESET
+============================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  width: 100%;
+  min-height: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 100px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+
+  color: var(--text-primary);
+  background: var(--page-bg);
+
+  font-family: var(--font-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+/* ============================================
+   TYPOGRAPHY
+============================================ */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+p {
+  color: var(--text-secondary);
+  font-family: var(--font-secondary);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+/* ============================================
+   TEXT SELECTION
+============================================ */
+
+::selection {
+  color: #fffdf9;
+  background: var(--orange);
+}
+
+::-moz-selection {
+  color: #fffdf9;
+  background: var(--orange);
+}
+
+/* ============================================
+   SCROLLBAR
+============================================ */
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--hero-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--hero-bg);
+  border-radius: 20px;
+  background: var(--orange);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--orange-light);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--orange) var(--hero-bg);
+}
+
+/* ============================================
+   FORM ELEMENTS
+============================================ */
+
+input,
+textarea,
+select {
+  color: var(--text-primary);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(196, 123, 54, 0.12);
+}
+
+/* ============================================
+   BUTTON DEFAULTS
+============================================ */
+
+button {
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 4px;
+}
+
+/* ============================================
+   COMMON UTILITIES
+============================================ */
+
+.text-gradient {
+  color: transparent;
+  background: var(--brand-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--orange);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 2px;
+}
+
+.section-label svg {
+  color: var(--orange);
+}
+
+/* ============================================
+   PAGE TRANSITIONS / SELECTION
+============================================ */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+}
+
+/* ============================================
+   ACCESSIBILITY
+============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================
+   RESPONSIVE GLOBAL ADJUSTMENTS
+============================================ */
+
+@media (max-width: 768px) {
+  html {
+    scroll-padding-top: 85px;
+  }
+
+  body {
+    font-size: 13px;
+  }
+
+  .container {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+}

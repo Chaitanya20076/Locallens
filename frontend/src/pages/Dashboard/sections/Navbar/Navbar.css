@@ -1,0 +1,449 @@
+
+.dash-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 100;
+  width: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 0;
+  background: var(--card-bg);
+  border-right: 1px solid var(--border-color);
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.dash-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.dash-brand-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: linear-gradient(135deg, var(--orange), var(--orange-light));
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(196, 123, 54, 0.24);
+}
+
+.dash-brand-name {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.dash-nav-divider {
+  width: 38px;
+  height: 1px;
+  background: var(--border-color);
+  margin: 25px 0;
+}
+
+.dash-nav-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+}
+
+.dash-nav-link,
+.dash-nav-action {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    color 0.25s ease,
+    background 0.25s ease,
+    transform 0.25s ease;
+}
+
+.dash-nav-link:hover,
+.dash-nav-action:hover {
+  color: var(--orange);
+  background: var(--soft-accent);
+  transform: translateY(-2px);
+}
+
+.dash-nav-link.active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--orange), var(--orange-light));
+  box-shadow: 0 8px 20px rgba(196, 123, 54, 0.23);
+}
+
+.dash-tooltip {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  z-index: 120;
+  transform: translate(-5px, -50%);
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: 0.2s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.dash-nav-link:hover .dash-tooltip,
+.dash-nav-action:hover .dash-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+
+.dash-nav-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.dash-logout:hover {
+  color: #d45d51;
+  background: rgba(212, 93, 81, 0.1);
+}
+
+.dash-nav-action:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Mobile header */
+.dash-mobile-header {
+  display: none;
+}
+
+.dash-mobile-drawer {
+  display: none;
+}
+
+.dash-mobile-bottom {
+  display: none;
+}
+
+/* Responsive */
+@media (max-width: 760px) {
+  .dash-sidebar {
+    display: none;
+  }
+
+  .dash-mobile-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 110;
+    height: 66px;
+    padding: 0 19px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--nav-bg);
+    border-bottom: 1px solid var(--border-color);
+    backdrop-filter: blur(18px);
+  }
+
+  .dash-mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .dash-mobile-brand .dash-brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+
+  .dash-mobile-menu {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .dash-mobile-drawer {
+    position: fixed;
+    top: 66px;
+    left: 0;
+    right: 0;
+    z-index: 109;
+    display: block;
+    padding: 15px 18px 20px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
+    animation: dashDrawerIn 0.25s ease both;
+  }
+
+  .dash-mobile-drawer nav {
+    display: grid;
+    gap: 7px;
+  }
+
+  .dash-mobile-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .dash-mobile-link.active {
+    background: var(--soft-accent);
+    color: var(--orange);
+  }
+
+  .dash-mobile-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 13px;
+    padding-top: 13px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .dash-mobile-actions button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    background: var(--page-bg);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .dash-mobile-bottom {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 105;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 8px 5px max(8px, env(safe-area-inset-bottom));
+    background: var(--nav-bg);
+    border-top: 1px solid var(--border-color);
+    backdrop-filter: blur(18px);
+  }
+
+  .dash-mobile-bottom-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 48px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 600;
+    transition: color 0.2s ease;
+  }
+
+  .dash-mobile-bottom-link.active {
+    color: var(--orange);
+  }
+}
+
+@keyframes dashDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* -------------------------------------------------------
+   LocalLens theme polish
+   Explicit dark values prevent light-theme tokens from
+   leaking into the sidebar, tooltips and mobile navigation.
+-------------------------------------------------------- */
+
+.dash-sidebar,
+.dash-mobile-header,
+.dash-mobile-drawer,
+.dash-mobile-bottom {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] .dash-sidebar,
+body[data-theme="dark"] .dash-sidebar {
+  color-scheme: dark;
+  background: #202b40;
+  border-right-color: rgba(190, 202, 222, 0.14);
+}
+
+html[data-theme="dark"] .dash-brand,
+body[data-theme="dark"] .dash-brand {
+  color: #f5f0e8;
+}
+
+html[data-theme="dark"] .dash-nav-divider,
+body[data-theme="dark"] .dash-nav-divider {
+  background: rgba(190, 202, 222, 0.16);
+}
+
+html[data-theme="dark"] .dash-nav-link,
+html[data-theme="dark"] .dash-nav-action,
+body[data-theme="dark"] .dash-nav-link,
+body[data-theme="dark"] .dash-nav-action {
+  color: #b8c1d0;
+}
+
+html[data-theme="dark"] .dash-nav-link:hover,
+html[data-theme="dark"] .dash-nav-action:hover,
+body[data-theme="dark"] .dash-nav-link:hover,
+body[data-theme="dark"] .dash-nav-action:hover {
+  color: #ffb66e;
+  background: rgba(240, 165, 91, 0.13);
+}
+
+html[data-theme="dark"] .dash-nav-link.active,
+body[data-theme="dark"] .dash-nav-link.active {
+  color: #fff;
+  background: linear-gradient(135deg, #e99a50, #f4b66f);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+}
+
+html[data-theme="dark"] .dash-tooltip,
+body[data-theme="dark"] .dash-tooltip {
+  background: #f4e9d9;
+  color: #20283a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+html[data-theme="dark"] .dash-logout:hover,
+body[data-theme="dark"] .dash-logout:hover {
+  color: #ff8e83;
+  background: rgba(255, 116, 105, 0.12);
+}
+
+html[data-theme="dark"] .dash-mobile-header,
+html[data-theme="dark"] .dash-mobile-bottom,
+body[data-theme="dark"] .dash-mobile-header,
+body[data-theme="dark"] .dash-mobile-bottom {
+  color-scheme: dark;
+  background: rgba(25, 35, 53, 0.96);
+  border-color: rgba(190, 202, 222, 0.15);
+}
+
+html[data-theme="dark"] .dash-mobile-brand,
+html[data-theme="dark"] .dash-mobile-menu,
+body[data-theme="dark"] .dash-mobile-brand,
+body[data-theme="dark"] .dash-mobile-menu {
+  color: #f5f0e8;
+}
+
+html[data-theme="dark"] .dash-mobile-menu,
+body[data-theme="dark"] .dash-mobile-menu {
+  background: #29364d;
+  border-color: rgba(190, 202, 222, 0.18);
+}
+
+html[data-theme="dark"] .dash-mobile-drawer,
+body[data-theme="dark"] .dash-mobile-drawer {
+  color-scheme: dark;
+  background: #202b40;
+  border-bottom-color: rgba(190, 202, 222, 0.15);
+  box-shadow: 0 16px 35px rgba(0, 0, 0, 0.3);
+}
+
+html[data-theme="dark"] .dash-mobile-link,
+body[data-theme="dark"] .dash-mobile-link {
+  color: #b8c1d0;
+}
+
+html[data-theme="dark"] .dash-mobile-link:hover,
+html[data-theme="dark"] .dash-mobile-link.active,
+body[data-theme="dark"] .dash-mobile-link:hover,
+body[data-theme="dark"] .dash-mobile-link.active {
+  color: #ffb66e;
+  background: rgba(240, 165, 91, 0.13);
+}
+
+html[data-theme="dark"] .dash-mobile-actions,
+body[data-theme="dark"] .dash-mobile-actions {
+  border-top-color: rgba(190, 202, 222, 0.15);
+}
+
+html[data-theme="dark"] .dash-mobile-actions button,
+body[data-theme="dark"] .dash-mobile-actions button {
+  color: #f0eee9;
+  background: #182235;
+  border-color: rgba(190, 202, 222, 0.18);
+}
+
+html[data-theme="dark"] .dash-mobile-bottom-link,
+body[data-theme="dark"] .dash-mobile-bottom-link {
+  color: #aab5c6;
+}
+
+html[data-theme="dark"] .dash-mobile-bottom-link.active,
+body[data-theme="dark"] .dash-mobile-bottom-link.active {
+  color: #ffb66e;
+}
+
+/* Keep the active/hover states smooth without shifting the layout. */
+.dash-nav-link:focus-visible,
+.dash-nav-action:focus-visible,
+.dash-mobile-menu:focus-visible,
+.dash-mobile-link:focus-visible,
+.dash-mobile-actions button:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .dash-mobile-bottom {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

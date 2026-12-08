@@ -1,0 +1,503 @@
+/* =========================================================
+   Theme tokens
+   Light = cream surface, navy ink, amber accent
+   Dark  = navy surface, cream ink, amber accent
+   Follows the OS by default; also respects [data-theme] / .dark / .light
+   ========================================================= */
+.about-final-cta {
+  --cta-bg: #f8f2e9;
+  --cta-bg-deep: #efe4d0;
+  --cta-text: #202943;
+  --cta-muted: rgba(32, 41, 67, 0.74);
+  --cta-faint: rgba(32, 41, 67, 0.6);
+  --cta-accent: #a85a14;
+  --cta-accent-bright: #c47b36;
+  --cta-dot: rgba(32, 41, 67, 0.16);
+  --cta-street: rgba(32, 41, 67, 0.07);
+  --cta-lit-dot: rgba(196, 123, 54, 0.9);
+  --cta-lit-street: rgba(196, 123, 54, 0.22);
+  --cta-glow-a: rgba(217, 150, 83, 0.3);
+  --cta-glow-b: rgba(104, 126, 177, 0.2);
+  --cta-border: rgba(32, 41, 67, 0.22);
+  --cta-tile: rgba(196, 123, 54, 0.12);
+  --cta-btn-bg: #202943;
+  --cta-btn-bg-hover: #2c3760;
+  --cta-btn-text: #f8f2e9;
+  --cta-chip: rgba(248, 242, 233, 0.88);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) .about-final-cta {
+    --cta-bg: #202943;
+    --cta-bg-deep: #1a2238;
+    --cta-text: #f8f2e9;
+    --cta-muted: rgba(248, 242, 233, 0.74);
+    --cta-faint: rgba(248, 242, 233, 0.6);
+    --cta-accent: #e5a15d;
+    --cta-accent-bright: #f0b574;
+    --cta-dot: rgba(248, 242, 233, 0.13);
+    --cta-street: rgba(248, 242, 233, 0.05);
+    --cta-lit-dot: rgba(229, 161, 93, 0.95);
+    --cta-lit-street: rgba(229, 161, 93, 0.2);
+    --cta-glow-a: rgba(196, 123, 54, 0.26);
+    --cta-glow-b: rgba(104, 126, 177, 0.22);
+    --cta-border: rgba(248, 242, 233, 0.26);
+    --cta-tile: rgba(196, 123, 54, 0.16);
+    --cta-btn-bg: #d99653;
+    --cta-btn-bg-hover: #e5a15d;
+    --cta-btn-text: #202943;
+    --cta-chip: rgba(32, 41, 67, 0.85);
+  }
+}
+
+:root[data-theme="dark"] .about-final-cta,
+:root.dark .about-final-cta,
+.dark .about-final-cta {
+  --cta-bg: #202943;
+  --cta-bg-deep: #1a2238;
+  --cta-text: #f8f2e9;
+  --cta-muted: rgba(248, 242, 233, 0.74);
+  --cta-faint: rgba(248, 242, 233, 0.6);
+  --cta-accent: #e5a15d;
+  --cta-accent-bright: #f0b574;
+  --cta-dot: rgba(248, 242, 233, 0.13);
+  --cta-street: rgba(248, 242, 233, 0.05);
+  --cta-lit-dot: rgba(229, 161, 93, 0.95);
+  --cta-lit-street: rgba(229, 161, 93, 0.2);
+  --cta-glow-a: rgba(196, 123, 54, 0.26);
+  --cta-glow-b: rgba(104, 126, 177, 0.22);
+  --cta-border: rgba(248, 242, 233, 0.26);
+  --cta-tile: rgba(196, 123, 54, 0.16);
+  --cta-btn-bg: #d99653;
+  --cta-btn-bg-hover: #e5a15d;
+  --cta-btn-text: #202943;
+  --cta-chip: rgba(32, 41, 67, 0.85);
+}
+
+/* =========================================================
+   Section
+   ========================================================= */
+.about-final-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 590px;
+  padding: 110px 24px;
+  background: linear-gradient(180deg, var(--cta-bg) 0%, var(--cta-bg-deep) 100%);
+  color: var(--cta-text);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.about-cta-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 850px;
+  text-align: center;
+}
+
+/* =========================================================
+   Background: a quiet city map, revealed by a roaming lens
+   ========================================================= */
+.about-cta-glow {
+  position: absolute;
+  z-index: -2;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  animation: about-cta-breathe 12s ease-in-out infinite;
+}
+
+.about-cta-glow-one {
+  top: -250px;
+  left: -130px;
+  background: var(--cta-glow-a);
+}
+
+.about-cta-glow-two {
+  right: -180px;
+  bottom: -270px;
+  background: var(--cta-glow-b);
+  animation-delay: -6s;
+}
+
+@keyframes about-cta-breathe {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.08); }
+}
+
+.about-cta-map {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, var(--cta-dot) 1.2px, transparent 1.7px),
+    linear-gradient(var(--cta-street) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cta-street) 1px, transparent 1px);
+  background-size: 30px 30px, 120px 120px, 120px 120px;
+  background-position: 0 0, 15px 15px, 15px 15px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+
+/* Lit layer carries its own (JS-driven) lens mask, so it replaces the edge fade */
+.about-cta-map-lit {
+  z-index: 0;
+  background-image:
+    radial-gradient(circle, var(--cta-lit-dot) 1.6px, transparent 2.1px),
+    linear-gradient(var(--cta-lit-street) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cta-lit-street) 1px, transparent 1px);
+}
+
+/* Event pins, only visible under the lens */
+.about-cta-pin {
+  position: absolute;
+  display: block;
+  width: 0;
+  height: 0;
+}
+
+.about-cta-pin i {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cta-accent);
+  box-shadow: 0 0 14px var(--cta-accent);
+}
+
+.about-cta-pin i::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--cta-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: about-cta-ping 3.6s ease-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+.about-cta-pin b {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--cta-chip);
+  color: var(--cta-accent);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@keyframes about-cta-ping {
+  0%   { opacity: 0.8; transform: scale(1); }
+  70%  { opacity: 0;   transform: scale(3.4); }
+  100% { opacity: 0;   transform: scale(3.4); }
+}
+
+/* The lens */
+.about-cta-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 200px;
+  height: 200px;
+  margin: -100px 0 0 -100px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.about-cta-lens-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--cta-accent);
+  border-radius: 50%;
+  opacity: 0.55;
+  background: radial-gradient(circle, transparent 55%, var(--cta-tile) 100%);
+}
+
+.about-cta-lens-ring::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px dashed var(--cta-accent);
+  border-radius: 50%;
+  opacity: 0.55;
+  animation: about-cta-spin 40s linear infinite;
+}
+
+.about-cta-lens-ticks {
+  position: absolute;
+  inset: -6px;
+  opacity: 0.8;
+  background:
+    linear-gradient(var(--cta-accent), var(--cta-accent)) 50% 0 / 1px 10px no-repeat,
+    linear-gradient(var(--cta-accent), var(--cta-accent)) 50% 100% / 1px 10px no-repeat,
+    linear-gradient(var(--cta-accent), var(--cta-accent)) 0 50% / 10px 1px no-repeat,
+    linear-gradient(var(--cta-accent), var(--cta-accent)) 100% 50% / 10px 1px no-repeat;
+}
+
+@keyframes about-cta-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   Content
+   ========================================================= */
+.about-cta-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 28px;
+  border: 1px solid var(--cta-border);
+  border-radius: 22px;
+  background: var(--cta-tile);
+  color: var(--cta-accent);
+}
+
+.about-cta-content h2 {
+  margin: 0;
+  color: var(--cta-text);
+  font-size: clamp(38px, 5.5vw, 66px);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -2.6px;
+}
+
+.about-cta-line {
+  display: block;
+}
+
+.about-cta-word {
+  display: inline-block;
+  will-change: transform, filter, opacity;
+}
+
+.about-cta-underlined {
+  position: relative;
+  display: inline-block;
+}
+
+.about-cta-stroke {
+  position: absolute;
+  left: 0;
+  bottom: -0.14em;
+  width: 100%;
+  height: 0.2em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.about-cta-stroke path {
+  stroke: var(--cta-accent);
+}
+
+.about-cta-content p {
+  max-width: 620px;
+  margin: 28px auto 0;
+  color: var(--cta-muted);
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.about-cta-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.about-cta-primary,
+.about-cta-secondary {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.about-cta-primary svg,
+.about-cta-secondary svg {
+  transition: transform 0.25s ease;
+}
+
+.about-cta-primary:hover svg,
+.about-cta-secondary:hover svg,
+.about-cta-primary:focus-visible svg,
+.about-cta-secondary:focus-visible svg {
+  transform: translate(3px, -3px);
+}
+
+.about-cta-primary {
+  background: var(--cta-btn-bg);
+  color: var(--cta-btn-text);
+}
+
+.about-cta-primary:hover {
+  background: var(--cta-btn-bg-hover);
+  transform: translateY(-3px);
+}
+
+/* A single light sweep across the primary button, like a lens flare */
+.about-cta-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+
+.about-cta-primary:hover::after {
+  transform: translateX(120%);
+  transition: transform 0.7s ease;
+}
+
+.about-cta-secondary {
+  border: 1px solid var(--cta-border);
+  background: transparent;
+  color: var(--cta-text);
+}
+
+.about-cta-secondary:hover {
+  border-color: var(--cta-accent);
+  background: var(--cta-tile);
+  transform: translateY(-3px);
+}
+
+.about-cta-primary:focus-visible,
+.about-cta-secondary:focus-visible {
+  outline: 2px solid var(--cta-accent);
+  outline-offset: 3px;
+}
+
+.about-cta-bottom-note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 40px;
+  color: var(--cta-faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.about-cta-bottom-note span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.about-cta-bottom-note svg {
+  color: var(--cta-accent);
+}
+
+.about-cta-note-divider {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--cta-faint);
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 768px) {
+  .about-final-cta {
+    min-height: auto;
+    padding: 90px 22px;
+  }
+
+  .about-cta-content h2 {
+    font-size: clamp(36px, 9vw, 52px);
+    letter-spacing: -1.6px;
+  }
+
+  .about-cta-content p {
+    font-size: 14px;
+  }
+
+  .about-cta-pin b {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-final-cta {
+    padding: 76px 18px;
+  }
+
+  .about-cta-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+  }
+
+  .about-cta-content h2 {
+    font-size: 36px;
+  }
+
+  .about-cta-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .about-cta-primary,
+  .about-cta-secondary {
+    width: 100%;
+  }
+
+  .about-cta-bottom-note {
+    gap: 12px;
+    font-size: 11px;
+  }
+
+  .about-cta-note-divider {
+    display: none;
+  }
+}
+
+/* =========================================================
+   Reduced motion: lens stays parked, nothing pulses or spins
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .about-cta-glow,
+  .about-cta-lens-ring::before,
+  .about-cta-pin i::after {
+    animation: none;
+  }
+
+  .about-cta-pin i::after {
+    opacity: 0;
+  }
+
+  .about-cta-primary,
+  .about-cta-secondary,
+  .about-cta-primary svg,
+  .about-cta-secondary svg,
+  .about-cta-primary:hover::after {
+    transition: none;
+  }
+}
