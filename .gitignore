@@ -7,6 +7,7 @@ backend/.env.*
 .env
 .env.*
 !.env.example
+!frontend/.env.production
 
 # Dependencies
 node_modules/
