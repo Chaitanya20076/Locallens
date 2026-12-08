@@ -1644,7 +1644,7 @@ export default function Host() {
                   {platformFields.map((field) => (
                     <label className={`host-attendee-field ${field.required ? "locked" : ""}`} key={field.value}>
                       <input type="checkbox" checked={selectedFields.includes(field.value)} disabled={field.required} onChange={(e) => toggleAttendeeField(field.value, e.target.checked)} />
-                      <span><strong>{field.label}{field.required ? " Â· Required" : ""}</strong><small>{field.description}</small></span>
+                      <span><strong>{field.label}{field.required ? " · Required" : ""}</strong><small>{field.description}</small></span>
                     </label>
                   ))}
                 </div>
@@ -2309,7 +2309,7 @@ export default function Host() {
         <footer className="host-footer">
           <span>Made for curious minds.</span>
           <span>
-            LocalLens <i>â€¢</i> Discover more.
+            LocalLens <i>•</i> Discover more.
           </span>
         </footer>
       </main>

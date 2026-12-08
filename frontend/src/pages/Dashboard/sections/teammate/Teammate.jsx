@@ -144,7 +144,7 @@ function ChatWindow({ profile, deadline, messages, status, onSend, onClose }) {
               {expired
                 ? "Chat closed"
                 : status === "ready"
-                  ? `Chat closes with the event â€¢ ${formatTimeLeft(deadline - now)}`
+                  ? `Chat closes with the event • ${formatTimeLeft(deadline - now)}`
                   : status === "error"
                     ? "Connection problem"
                     : "Connecting..."}
@@ -833,7 +833,7 @@ export default function Teammate() {
                                         </div>
                                         {(profile.college || profile.course || profile.year) && (
                                           <p className="ll-teammate-profile-meta">
-                                            {[profile.college, profile.course, profile.year].filter(Boolean).join(" â€¢ ")}
+                                            {[profile.college, profile.course, profile.year].filter(Boolean).join(" • ")}
                                           </p>
                                         )}
                                         {profile.bio && <p className="ll-teammate-profile-bio">{profile.bio}</p>}

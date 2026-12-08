@@ -506,8 +506,8 @@ function EventCard({ event }) {
       setFeedback(value);
       setFeedbackMessage(
         value === "interested"
-          ? "Saved â€” we'll use this to improve your recommendations."
-          : "Noted â€” we'll show you fewer events like this."
+          ? "Saved — we'll use this to improve your recommendations."
+          : "Noted — we'll show you fewer events like this."
       );
     } catch (error) {
       console.error("LocalLens event feedback error:", error);
@@ -738,7 +738,7 @@ function EventCard({ event }) {
                 onClick={() => setShowMatchModal(false)}
                 disabled={matchLoading}
                 aria-label="Close"
-              >Ã—</button>
+              >×</button>
               <div className="ll-match-modal-icon"><Users size={22} /></div>
               <span className="ll-match-modal-eyebrow">LOCALLENS MATCHMAKING</span>
               <h2 id={`match-title-${event.id}`}>
@@ -749,7 +749,7 @@ function EventCard({ event }) {
               </p>
               <div className="ll-match-event-summary">
                 <strong>{event.title}</strong>
-                <span>{event.source} Â· {formatDate(getEventDate(event))}</span>
+                <span>{event.source} · {formatDate(getEventDate(event))}</span>
               </div>
               <form onSubmit={handleStartMatching}>
                 <label htmlFor={`match-requirement-${event.id}`}>What are you looking for?</label>
@@ -1095,7 +1095,7 @@ export default function Events() {
 
               <p>
                 From hackathons and workshops to music, culture and
-                community experiences â€” discover what's happening
+                community experiences — discover what's happening
                 around you.
               </p>
             </div>
@@ -1291,7 +1291,7 @@ export default function Events() {
             </div>
 
             <span className="ll-powered-by">
-              Brabble Â· Scrappa Â· LocalLens
+              Brabble · Scrappa · LocalLens
             </span>
           </div>
 
@@ -1344,7 +1344,7 @@ export default function Events() {
 
           <footer className="ll-events-footer">
             <span>Discover more. Experience more.</span>
-            <span>LocalLens Â· Your city, your experiences.</span>
+            <span>LocalLens · Your city, your experiences.</span>
           </footer>
         </div>
       </main>
@@ -1745,7 +1745,7 @@ export function LocalEventDetails() {
                           ? formatTime(schedule.startTime)
                           : "To be announced"}
                         {schedule.endTime
-                          ? ` â€“ ${formatTime(schedule.endTime)}`
+                          ? ` – ${formatTime(schedule.endTime)}`
                           : ""}
                       </strong>
                     </div>
@@ -1864,7 +1864,7 @@ export function LocalEventDetails() {
 
                   {organiser.instagram && (
                     <a href={organiser.instagram} target="_blank" rel="noreferrer">
-                     <span className="social-icon">â—Ž</span>Instagram
+                     <span className="social-icon">◎</span>Instagram
                     </a>
                   )}
 
@@ -1954,7 +1954,7 @@ export function LocalEventDetails() {
 
                 {registration.registrationRequired === "no" ? (
                   <div className="ll-detail-open-entry">
-                    Open entry â€” no registration required.
+                    Open entry — no registration required.
                   </div>
                 ) : registration.registrationMode === "external" ? (
                   <>
@@ -2126,7 +2126,7 @@ export function LocalEventDetails() {
 
           <footer className="ll-events-footer">
             <span>Discover more. Experience more.</span>
-            <span>LocalLens Â· Your city, your experiences.</span>
+            <span>LocalLens · Your city, your experiences.</span>
           </footer>
         </div>
       </main>

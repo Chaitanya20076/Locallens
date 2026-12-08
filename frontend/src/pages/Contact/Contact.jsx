@@ -176,7 +176,7 @@ const Contact = () => {
 
             <p className="contact-info-description">
               Whether you're looking to collaborate, share an event,
-              ask a question, or simply say hello â€” reach out to us.
+              ask a question, or simply say hello — reach out to us.
               We'd love to hear what you have in mind.
             </p>
 

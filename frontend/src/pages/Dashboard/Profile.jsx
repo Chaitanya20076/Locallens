@@ -750,7 +750,7 @@ const verifyProfileField = async (field, rawValue) => {
               </label>
 
               <label className="lp-field">
-                <span>Email address <small>VERIFIED Â· LOCKED</small></span>
+                <span>Email address <small>VERIFIED · LOCKED</small></span>
                 <input value={profile.email || user.email || ""} disabled readOnly />
               </label>
 
@@ -1024,7 +1024,7 @@ const verifyProfileField = async (field, rawValue) => {
                 <div className="lp-upload-icon"><FileText size={21} /></div>
                 <div className="lp-upload-copy">
                   <strong>Resume / CV</strong>
-                  <p>{resumeFile?.name || profile.resumeName || "PDF document Â· Maximum 5 MB"}</p>
+                  <p>{resumeFile?.name || profile.resumeName || "PDF document · Maximum 5 MB"}</p>
                 </div>
 
                 {editing ? (
@@ -1051,7 +1051,7 @@ const verifyProfileField = async (field, rawValue) => {
                 <div className="lp-upload-icon"><GraduationCap size={21} /></div>
                 <div className="lp-upload-copy">
                   <strong>Profile photo</strong>
-                  <p>{photoFile?.name || (profile.photoURL ? "Photo added" : "JPG, PNG or WEBP Â· Maximum 5 MB")}</p>
+                  <p>{photoFile?.name || (profile.photoURL ? "Photo added" : "JPG, PNG or WEBP · Maximum 5 MB")}</p>
                 </div>
                 {editing ? (
                   <button type="button" className="lp-upload-button" onClick={() => photoInputRef.current?.click()}>
@@ -1082,7 +1082,7 @@ const verifyProfileField = async (field, rawValue) => {
 
         <footer className="lp-footer">
           <span>Made for curious minds.</span>
-          <span>LocalLens <i>â€¢</i> Your identity, your journey.</span>
+          <span>LocalLens <i>•</i> Your identity, your journey.</span>
         </footer>
       </main>
     </div>
