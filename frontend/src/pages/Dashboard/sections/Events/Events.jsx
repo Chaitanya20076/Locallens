@@ -255,8 +255,16 @@ function normalizeScrappaEvent(event) {
     featuredEventPhoto: event.featuredEventPhoto || {
       highResUrl: "",
     },
-    venue: event.venue || {},
-    city: event.venue?.city || "",
+    venue: {
+      name: event.venue?.name || event.venue?.venueName || "",
+      city: event.venue?.city || event.city || "",
+      state: event.venue?.state || event.state || "",
+      address: event.venue?.address || event.address || "",
+      country: event.venue?.country || event.country || "",
+    },
+    city: event.venue?.city || event.city || "",
+    state: event.venue?.state || event.state || "",
+    country: event.venue?.country || event.country || "",
   };
 }
 
@@ -293,9 +301,47 @@ function normalizeBrabbleEvent(event) {
       highResUrl: event.image || event.banner || "",
     },
     venue: {
-      name: event.city || "Location not specified",
-      city: event.city || "",
+      name:
+        event.venue?.name ||
+        event.location?.venueName ||
+        event.city ||
+        "Location not specified",
+      city:
+        event.city ||
+        event.venue?.city ||
+        event.location?.city ||
+        "",
+      state:
+        event.state ||
+        event.venue?.state ||
+        event.location?.state ||
+        "",
+      address:
+        event.address ||
+        event.venue?.address ||
+        event.location?.address ||
+        "",
+      country:
+        event.country ||
+        event.venue?.country ||
+        event.location?.country ||
+        "",
     },
+    city:
+      event.city ||
+      event.venue?.city ||
+      event.location?.city ||
+      "",
+    state:
+      event.state ||
+      event.venue?.state ||
+      event.location?.state ||
+      "",
+    country:
+      event.country ||
+      event.venue?.country ||
+      event.location?.country ||
+      "",
     organiser: event.organiser || "",
     platform: event.platform || "",
     prize: prize.label || "",
@@ -412,6 +458,66 @@ function normalizePlace(place, fallbackName) {
     lat,
     lon,
   };
+}
+
+/* =========================================
+   REGION MATCHING
+========================================= */
+
+function normalizeLocationText(value = "") {
+  return String(value)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getEventMode(event) {
+  return normalizeLocationText(
+    event.eventType || event.mode || event.format || ""
+  );
+}
+
+function isOnlineEvent(event) {
+  const mode = getEventMode(event);
+  return mode === "online" || mode === "virtual" || mode.includes("online") || mode.includes("virtual");
+}
+
+function matchesSelectedRegion(event, selectedRegion) {
+  // Online events are not tied to a physical city.
+  if (isOnlineEvent(event)) return true;
+
+  const targetCity = normalizeLocationText(selectedRegion?.city || selectedRegion?.name || "");
+  const targetState = normalizeLocationText(selectedRegion?.state || "");
+  if (!targetCity) return false;
+
+  const city = normalizeLocationText(
+    event.city || event.venue?.city || event.location?.city || ""
+  );
+  const state = normalizeLocationText(
+    event.state || event.venue?.state || event.location?.state || ""
+  );
+  const address = normalizeLocationText(
+    event.venue?.address || event.location?.address || event.address || ""
+  );
+  const venueText = normalizeLocationText(event.venue?.name || "");
+
+  // Prefer an explicit city match; do not let missing locations leak through.
+  if (city) return city === targetCity || city.startsWith(`${targetCity} `) || targetCity.startsWith(`${city} `);
+
+  if (address && (address.includes(targetCity) || (targetState && address.includes(targetState)))) {
+    return address.includes(targetCity);
+  }
+
+  // Some feeds put the city only in the venue name.
+  if (venueText && (venueText === targetCity || venueText.includes(` ${targetCity} `))) {
+    return true;
+  }
+
+  // State alone is not enough to establish that an event is in the selected city.
+  return false;
 }
 
 /* =========================================
@@ -829,9 +935,11 @@ export default function Events() {
   const [error, setError] = useState("");
   const [regionMessage, setRegionMessage] = useState("");
   const [featuredIndex, setFeaturedIndex] = useState(0);
+  const requestSequence = useMemo(() => ({ current: 0 }), []);
 
   const loadEvents = useCallback(
     async (searchTerm = "", selectedRegion = DEFAULT_REGION) => {
+      const requestId = ++requestSequence.current;
       setLoading(true);
       setError("");
 
@@ -877,6 +985,11 @@ export default function Events() {
           hub: "hackathons",
           limit: "100",
           offset: "0",
+          city: selectedRegion.city || "",
+          state: selectedRegion.state || "",
+          country: selectedRegion.country || "",
+          lat: String(selectedRegion.lat ?? ""),
+          lon: String(selectedRegion.lon ?? ""),
         });
 
         const data = await fetchJSON(
@@ -923,18 +1036,10 @@ export default function Events() {
         ).values()
       );
 
-      /* Region filter for LocalLens hosted events */
-      const regionFiltered = uniqueEvents.filter((event) => {
-        if (event.source !== "LocalLens") return true;
-
-        const eventCity = event.city || "";
-        return (
-          !eventCity ||
-          eventCity.toLowerCase().includes(
-            selectedRegion.city.toLowerCase()
-          )
-        );
-      });
+      /* Apply the selected region to every physical-event provider. */
+      const regionFiltered = uniqueEvents.filter((event) =>
+        matchesSelectedRegion(event, selectedRegion)
+      );
 
       /* Search across all sources */
       const term = searchTerm.trim().toLowerCase();
@@ -965,6 +1070,9 @@ export default function Events() {
         return dateA - dateB;
       });
 
+      // Ignore an older request if the user changed city/search while it was running.
+      if (requestId !== requestSequence.current) return;
+
       setEvents(searchedEvents);
       setFeaturedIndex(0);
 
@@ -976,7 +1084,7 @@ export default function Events() {
 
       setLoading(false);
     },
-    []
+    [requestSequence]
   );
 
   useEffect(() => {
