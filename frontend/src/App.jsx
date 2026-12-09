@@ -1,4 +1,3 @@
-
 import {
   BrowserRouter,
   Routes,
@@ -26,10 +25,9 @@ import Events, {
 } from "./pages/Dashboard/sections/Events/Events";
 
 import Teammate from "./pages/Dashboard/sections/teammate/Teammate";
-
 import Host from "./pages/Dashboard/sections/Host/Host";
-
 import HostedEvents from "./pages/Dashboard/sections/HostedEvents/HostedEvents";
+import AIGuide from "./pages/Dashboard/sections/AIguide/AIGuide";
 import Exploreevents from "./pages/Explore events/Exploreevents";
 
 // Handles successful authentication
@@ -52,11 +50,7 @@ function OnboardingPage() {
     navigate("/dashboard", { replace: true });
   };
 
-  return (
-    <OnboardingIntro
-      onComplete={handleOnboardingComplete}
-    />
-  );
+  return <OnboardingIntro onComplete={handleOnboardingComplete} />;
 }
 
 // Main application layout
@@ -65,31 +59,23 @@ function AppLayout() {
 
   const isLoginPage = location.pathname === "/login";
   const isOnboardingPage = location.pathname === "/onboarding";
-
-  const isDashboardPage =
-    location.pathname.startsWith("/dashboard");
-
+  const isDashboardPage = location.pathname.startsWith("/dashboard");
   const isEventsPage =
     location.pathname === "/events" ||
     location.pathname.startsWith("/events/local/");
-
-  const isPreloginEventsPage =
-    location.pathname === "/Prelogin/Events";
-
-  const isHostPage =
-    location.pathname === "/host";
-
-  const isTeammatePage =
-    location.pathname === "/teammate";
+  const isPreloginEventsPage = location.pathname === "/Prelogin/Events";
+  const isHostPage = location.pathname === "/host";
+  const isTeammatePage = location.pathname === "/teammate";
+  const isAIGuidePage = location.pathname === "/AIguide";
 
   const isImmersivePage =
     isLoginPage ||
     isOnboardingPage ||
     isDashboardPage ||
     isEventsPage ||
-    
     isHostPage ||
-    isTeammatePage;
+    isTeammatePage ||
+    isAIGuidePage;
 
   return (
     <>
@@ -111,36 +97,22 @@ function AppLayout() {
         {/* Dashboard */}
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/profile" element={<Profile />} />
+        <Route path="/dashboard/AIguide" element={<AIGuide />} />
 
         {/* Events discovery */}
         <Route path="/events" element={<Events />} />
-
-        {/* Public pre-login event discovery */}
-        <Route
-          path="/Prelogin/Events"
-          element={<Exploreevents />}
-        />
-
-        {/* LocalLens hosted event details */}
-        <Route
-          path="/events/local/:eventId"
-          element={<LocalEventDetails />}
-        />
+        <Route path="/Prelogin/Events" element={<Exploreevents />} />
+        <Route path="/events/local/:eventId" element={<LocalEventDetails />} />
 
         {/* Teammate / Event Buddy Matching */}
-        <Route
-          path="/teammate"
-          element={<Teammate />}
-        />
+        <Route path="/teammate" element={<Teammate />} />
 
         {/* Host an event */}
         <Route path="/host" element={<Host />} />
+        <Route path="/dashboard/hosted-events" element={<HostedEvents />} />
 
-        {/* Hosted Events */}
-        <Route
-          path="/dashboard/hosted-events"
-          element={<HostedEvents />}
-        />
+        {/* AI Guide — keep the URL used by the dashboard navbar */}
+        <Route path="/AIguide" element={<AIGuide />} />
       </Routes>
 
       {!isImmersivePage && <Footer />}

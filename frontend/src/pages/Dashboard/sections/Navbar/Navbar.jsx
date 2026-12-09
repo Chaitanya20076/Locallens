@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
@@ -8,6 +7,7 @@ import {
   CalendarDays,
   ClipboardList,
   UsersRound,
+  Sparkles,
   LogOut,
   Sun,
   Moon,
@@ -44,6 +44,11 @@ const navItems = [
     label: "Teammate",
     path: "/teammate",
     icon: UsersRound,
+  },
+  {
+    label: "AI Guide",
+    path: "/AIguide",
+    icon: Sparkles,
   },
 ];
 
@@ -169,6 +174,7 @@ export default function DashboardNavbar() {
         <button
           className="dash-mobile-brand"
           onClick={() => navigate("/dashboard")}
+          aria-label="Go to LocalLens dashboard"
         >
           <span className="dash-brand-icon">
             <LocateFixed size={22} />
@@ -188,7 +194,7 @@ export default function DashboardNavbar() {
       {/* Mobile navigation drawer */}
       {mobileOpen && (
         <div className="dash-mobile-drawer">
-          <nav>
+          <nav aria-label="Mobile menu navigation">
             {navItems.map(({ label, path, icon: Icon }) => (
               <NavLink
                 key={label}

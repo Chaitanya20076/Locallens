@@ -1,6 +1,6 @@
+
 import "dotenv/config";
 
-import http from "http";
 import express from "express";
 import cors from "cors";
 
@@ -10,17 +10,12 @@ import scrappaRoutes from "./src/routes/scrappaRoutes.js";
 import brabbleRoutes from "./src/routes/brabbleRoutes.js";
 import hostedEventRoutes from "./src/routes/hostedEventRoutes.js";
 import teamMatchingRoutes from "./src/routes/teamMatchingRoutes.js";
+import aiGuideRoutes from "./src/routes/aiGuideRoutes.js";
 
 import { startEventVerificationWorker } from "./src/services/eventVerificationWorker.js";
-import { attachChatSocket } from "./src/services/chatSocket.js";
 
 const app = express();
-const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
-
-/* ==========================================
-   CORS CONFIGURATION
-========================================== */
 
 const allowedOrigins = (
   process.env.CLIENT_URL || "http://localhost:5173"
@@ -38,22 +33,12 @@ app.use(
 
       return callback(new Error("Origin not allowed by CORS."));
     },
-
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "x-api-key",
-    ],
+    allowedHeaders: ["Content-Type", "Authorization", "x-api-key"],
   })
 );
 
 app.use(express.json({ limit: "2mb" }));
-
-/* ==========================================
-   GENERAL HEALTH ROUTES
-========================================== */
 
 app.get("/", (req, res) => {
   res.json({
@@ -69,36 +54,18 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-/* ==========================================
-   EXISTING API ROUTES
-========================================== */
-
-// Brevo email OTP
+// Existing routes
 app.use("/api/otp", otpRoutes);
-
-// Profile verification
 app.use("/api/verification", profileVerificationRoutes);
-
-// Scrappa event discovery
 app.use("/api/events/scrappa", scrappaRoutes);
-
-// Brabble event discovery
 app.use("/api/events/brabble", brabbleRoutes);
-
-// Hosted events
 app.use("/api/hosted-events", hostedEventRoutes);
-
-/* ==========================================
-   TEAMMATE / EVENT BUDDY MATCHING
-========================================== */
-
 app.use("/api/team-matching", teamMatchingRoutes);
 
-/* ==========================================
-   404 HANDLER
-   MUST REMAIN AFTER ALL API ROUTES
-========================================== */
+// AI Guide
+app.use("/api/ai-guide", aiGuideRoutes);
 
+// 404 handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -107,10 +74,7 @@ app.use((req, res) => {
   });
 });
 
-/* ==========================================
-   GLOBAL ERROR HANDLER
-========================================== */
-
+// Global error handler
 app.use((error, req, res, next) => {
   console.error("Backend error:", error.message);
 
@@ -124,25 +88,16 @@ app.use((error, req, res, next) => {
   });
 });
 
-/* ==========================================
-   START SERVER
-========================================== */
-
-// Real-time chat (Socket.IO) shares the same HTTP server
-attachChatSocket(server);
-
-server.listen(PORT, () => {
+app.listen(PORT, () => {
   console.log("----------------------------------");
   console.log("       LOCALLENS BACKEND");
   console.log("----------------------------------");
   console.log(`Server: http://localhost:${PORT}`);
   console.log(`Health: http://localhost:${PORT}/api/health`);
-  console.log(`OTP: http://localhost:${PORT}/api/otp`);
-  console.log(`Verification: http://localhost:${PORT}/api/verification`);
   console.log(`Scrappa: http://localhost:${PORT}/api/events/scrappa`);
   console.log(`Brabble: http://localhost:${PORT}/api/events/brabble`);
-  console.log(`Hosted events: http://localhost:${PORT}/api/hosted-events`);
   console.log(`Team matching: http://localhost:${PORT}/api/team-matching`);
+  console.log(`AI Guide: http://localhost:${PORT}/api/ai-guide`);
   console.log("----------------------------------");
 
   startEventVerificationWorker();
