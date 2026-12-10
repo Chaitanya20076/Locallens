@@ -28,6 +28,7 @@ import Teammate from "./pages/Dashboard/sections/teammate/Teammate";
 import Host from "./pages/Dashboard/sections/Host/Host";
 import HostedEvents from "./pages/Dashboard/sections/HostedEvents/HostedEvents";
 import AIGuide from "./pages/Dashboard/sections/AIguide/AIGuide";
+import DashboardNavbar from "./pages/Dashboard/sections/Navbar/Navbar";
 import Exploreevents from "./pages/Explore events/Exploreevents";
 
 // Handles successful authentication
@@ -80,6 +81,7 @@ function AppLayout() {
   return (
     <>
       {!isImmersivePage && <Navbar />}
+      {isAIGuidePage && <DashboardNavbar />}
 
       <Routes>
         {/* Public pages */}
