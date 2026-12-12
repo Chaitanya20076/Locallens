@@ -71,12 +71,17 @@ async function markRead(matchId, uid) {
   );
 }
 
-export function attachChatSocket(httpServer) {
+export function attachChatSocket(
+  httpServer,
+  allowedOrigins = ["http://localhost:5173"]
+) {
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_ORIGIN?.split(",") || true,
+      origin: allowedOrigins,
+      methods: ["GET", "POST"],
       credentials: true,
     },
+    transports: ["websocket", "polling"],
   });
 
   io.use(async (socket, next) => {

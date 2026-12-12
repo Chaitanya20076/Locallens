@@ -72,7 +72,7 @@ app.use("/api/team-matching", teamMatchingRoutes);
 app.use("/api/ai-guide", aiGuideRoutes);
 
 // Initialize Socket.IO chat
-const io = attachChatSocket(server);
+const io = attachChatSocket(server, allowedOrigins);
 
 console.log("Socket.IO chat initialized.");
 
