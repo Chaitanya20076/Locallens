@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowUp,
   Sparkles,
@@ -308,6 +308,7 @@ function Message({ item, onAction, onOpenEvent }) {
 
 export default function AIGuide() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -317,6 +318,18 @@ export default function AIGuide() {
 
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
+
+  // Dashboard calendar can pass a date-specific prompt using ?prompt=...
+  // Prefill the composer so the user can review or edit it before sending.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const prompt = params.get("prompt");
+    if (!prompt) return;
+
+    setInput(prompt);
+    setError("");
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  }, [location.search]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({

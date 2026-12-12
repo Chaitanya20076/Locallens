@@ -3,6 +3,9 @@ import "dotenv/config";
 
 import express from "express";
 import cors from "cors";
+import { createServer } from "http";
+
+import { attachChatSocket } from "./src/services/chatSocket.js";
 
 import otpRoutes from "./src/routes/otpRoutes.js";
 import profileVerificationRoutes from "./src/routes/profileVerificationRoutes.js";
@@ -15,6 +18,8 @@ import aiGuideRoutes from "./src/routes/aiGuideRoutes.js";
 import { startEventVerificationWorker } from "./src/services/eventVerificationWorker.js";
 
 const app = express();
+const server = createServer(app);
+
 const PORT = process.env.PORT || 5000;
 
 const allowedOrigins = (
@@ -35,6 +40,7 @@ app.use(
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "x-api-key"],
+    credentials: true,
   })
 );
 
@@ -65,6 +71,11 @@ app.use("/api/team-matching", teamMatchingRoutes);
 // AI Guide
 app.use("/api/ai-guide", aiGuideRoutes);
 
+// Initialize Socket.IO chat
+const io = attachChatSocket(server);
+
+console.log("Socket.IO chat initialized.");
+
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({
@@ -88,7 +99,8 @@ app.use((error, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
+// Start HTTP + Socket.IO server
+server.listen(PORT, () => {
   console.log("----------------------------------");
   console.log("       LOCALLENS BACKEND");
   console.log("----------------------------------");
@@ -98,6 +110,7 @@ app.listen(PORT, () => {
   console.log(`Brabble: http://localhost:${PORT}/api/events/brabble`);
   console.log(`Team matching: http://localhost:${PORT}/api/team-matching`);
   console.log(`AI Guide: http://localhost:${PORT}/api/ai-guide`);
+  console.log("Socket.IO: enabled");
   console.log("----------------------------------");
 
   startEventVerificationWorker();
